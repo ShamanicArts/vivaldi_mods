@@ -1,0 +1,62 @@
+# .gitignore for vivaldi_mods project
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Node/npm
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build / output
+dist/
+build/
+out/
+release/
+web-ext-artifacts/
+
+# Browser extension artifacts / keys / packages
+*.crx
+*.pem
+*.zip
+*.xpi
+
+# Logs and runtime files
+logs/
+*.log
+pids/
+*.pid
+*.seed
+*.pid.lock
+tmp/
+temp/
+
+# Environment / secrets
+.env
+.env.*.local
+secrets.json
+*.key
+
+# IDEs / editors
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Coverage / test output
+coverage/
+.nyc_output/
+
+# Caches
+.cache/
+.cache-loader/
+
+
+
+# Misc
+*.bak
+*.swp
