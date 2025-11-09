@@ -559,7 +559,8 @@ if (!window.TidalController) {
     getState() {
       const video = document.querySelector('video');
       const trackTitle = document.querySelector('[data-test="footer-track-title"] a')?.textContent?.trim();
-      const artist = document.querySelector('[data-test="grid-item-detail-text-title-artist"]')?.textContent?.trim();
+      const artistEl = document.querySelector('._currentMediaItemDetails_dc0f159 .artist-link') || document.querySelector('.artist-link');
+      const artist = artistEl ? Array.from(artistEl.querySelectorAll('a[data-test="grid-item-detail-text-title-artist"]')).map(a => a.textContent.trim()).join(', ') : null;
       const album = document.querySelector('[data-test="playing-from-links"]')?.textContent?.trim();
       const currentTimeEl = document.querySelector('[data-test="current-time"]');
       const durationEl = document.querySelector('[data-test="duration"]');
