@@ -160,18 +160,20 @@ console.log('Tidal Status Bar widget starting...');
         }
 
         .tidal-statusbar-artwork {
-            width: 32px;
-            height: 32px;
+            width: 26px;
+            height: 26px;
             border-radius: 4px;
             object-fit: cover;
             background: var(--colorBgDark);
             border: 1px solid var(--colorBorder);
             cursor: pointer;
-            transition: transform 0.2s ease;
+            transition: width 0.2s ease, height 0.2s ease;
+            display: none;
         }
 
         .tidal-statusbar-artwork:hover {
-            transform: scale(1.15);
+            width: 30px;
+            height: 30px;
         }
 
         .tidal-statusbar-artwork:active {
@@ -423,8 +425,8 @@ console.log('Tidal Status Bar widget starting...');
             playIcon.textContent = state.isPlaying ? '⏸' : '▶';
         }
         
-        // Update artwork
-        if (state.artworkUrl && artworkImg) {
+// Update artwork - only show if we have a valid URL
+        if (state.artworkUrl && artworkImg && state.artworkUrl.trim() !== '') {
             artworkImg.src = state.artworkUrl;
             artworkImg.style.display = 'block';
         } else if (artworkImg) {
