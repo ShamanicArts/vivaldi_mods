@@ -1,5 +1,5 @@
 setTimeout(function() {
-console.log('Status Bar Folders script starting...');
+// console.log('Status Bar Folders script starting...');
 
 (function() {
 // ================================================
@@ -15,6 +15,12 @@ pattern: /Break Mode|Sync not connected|Mail|Calendar Status/i
 name: 'Tools',
 icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/file.svg',
 pattern: /Capture Page|Page tiling|Page Actions|Reset Zoom|Clock/i
+},
+{
+name: 'Music',
+icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/music.svg',
+// Match Tidal player container specifically
+pattern: /tidal-statusbar-wrapper/i
 }
 // Add more folders here as needed!
 ];
@@ -152,6 +158,18 @@ overflow: hidden !important;
 }
 
 `;
+
+// Music-specific ordering: ensure items before label when expanded
+if (folder.name === 'Music') {
+cssRules += `
+html:not([data-statusbar-folder-2-folded="1"]) .statusbar-folder-2-item {
+  order: 0;
+}
+html:not([data-statusbar-folder-2-folded="1"]) .statusbar-folder-2-wrapper {
+  order: 1;
+}
+`;
+}
 });
 
 style.textContent = cssRules;
@@ -198,31 +216,27 @@ return true;
 return false;
 }
 
+
 // Function to tag elements for a specific folder
 function tagElementsForFolder(folderId, pattern) {
-const allElements = Array.from(statusBar.children);
-allElements.forEach(element => {
-// Skip if already tagged, is a folder element, or is Settings (leave it alone)
-if (element.classList.contains(`${folderId}-item`) || 
-element.classList.contains('statusbar-folder-wrapper') ||
-element.classList.contains('statusbar-folder-separator') ||
-element.getAttribute('name') === 'Settings') {
-return;
+    const allElements = Array.from(statusBar.children);
+    allElements.forEach(element => {
+        // Skip if already tagged, is a folder element, or is Settings (leave it alone)
+        if (element.classList.contains(`${folderId}-item`) || 
+            element.classList.contains('statusbar-folder-wrapper') ||
+            element.classList.contains('statusbar-folder-separator') ||
+            element.getAttribute('name') === 'Settings') {
+            return;
+        }
+
+        if (matchesPattern(element, pattern)) {
+            element.classList.add(`${folderId}-item`);
+            
+        }
+    });
 }
 
-// Special handling for tidal-statusbar-wrapper
-if (element.classList.contains('tidal-statusbar-wrapper')) {
-if (pattern.test('tidal') || pattern.test('music') || pattern.test('player')) {
-element.classList.add(`${folderId}-item`);
-}
-return;
-}
 
-if (matchesPattern(element, pattern)) {
-element.classList.add(`${folderId}-item`);
-}
-});
-}
 
 // Track all created elements for cleanup
 const createdElements = [];
@@ -236,7 +250,7 @@ const folderId = `statusbar-folder-${index}`;
 
 // Check if folder already exists
 if (document.getElementById(`${folderId}-toggle`)) {
-console.log(`Status bar folder ${folderId} already exists, skipping...`);
+
 return;
 }
 
@@ -251,15 +265,20 @@ toggle.style.display = 'none';
 toggle.checked = false; // default collapsed
 
 // Function to sync data attribute
-const syncAttr = () => {
+const syncAttr = (sourceLabel) => {
 if (toggle.checked) {
-document.documentElement.removeAttribute(`data-${folderId}-folded`);
+    document.documentElement.removeAttribute(`data-${folderId}-folded`);
+
 } else {
-document.documentElement.setAttribute(`data-${folderId}-folded`, '1');
+    document.documentElement.setAttribute(`data-${folderId}-folded`, '1');
+
 }
+dumpStatusBar(`after ${folderId} ${toggle.checked ? 'EXPAND' : 'COLLAPSE'} (${sourceLabel || 'unknown'})`);
 };
-toggle.addEventListener('change', syncAttr);
-syncAttr();
+
+toggle.addEventListener('change', (e) => syncAttr('change'));
+syncAttr('init');
+
 
 // Create label element
 const labelWrapper = document.createElement('div');
@@ -285,20 +304,20 @@ labelWrapper.classList.add('has-text-icon');
 
 // Clicking or pressing Enter/Space toggles
 labelWrapper.addEventListener('click', () => {
-toggle.checked = !toggle.checked;
-syncAttr();
+    toggle.checked = !toggle.checked;
+    syncAttr('click');
 });
 labelWrapper.addEventListener('keydown', (e) => {
 if (e.key === 'Enter' || e.key === ' ') {
-e.preventDefault();
-toggle.checked = !toggle.checked;
-syncAttr();
+ e.preventDefault();
+ toggle.checked = !toggle.checked;
+ syncAttr('keydown');
 }
 });
 
 // Create folder wrapper
 const folderWrapper = document.createElement('div');
-folderWrapper.className = 'statusbar-folder-wrapper';
+folderWrapper.className = `statusbar-folder-wrapper ${folderId}-wrapper`;
 folderWrapper.appendChild(labelWrapper);
 
 // Position folders correctly
@@ -311,13 +330,55 @@ statusBar.insertBefore(folderWrapper, settingsWrapper.nextSibling);
 statusBar.appendChild(toggle);
 statusBar.appendChild(folderWrapper);
 }
+} else if (folder.name === 'Music') {
+    // Initially append Music label at end (like Tools)
+    statusBar.appendChild(toggle);
+    statusBar.appendChild(folderWrapper);
+
+    const relocate = () => {
+        const children = Array.from(statusBar.children);
+        let lastItem = null;
+        children.forEach(el => {
+            if (el.classList && el.classList.contains(`${folderId}-item`)) {
+                lastItem = el;
+            }
+        });
+
+
+
+        if (!lastItem) { return false; }
+
+        const after = lastItem.nextSibling;
+
+
+        if (after !== folderWrapper && after !== toggle) {
+            statusBar.insertBefore(toggle, after);
+            statusBar.insertBefore(folderWrapper, after);
+            console.log('[statusbar-folders] relocate(Music): moved after lastItem');
+        } else {
+            console.log('[statusbar-folders] relocate(Music): already positioned');
+        }
+        return true;
+    };
+
+    if (!relocate()) {
+        const mo = new MutationObserver(() => {
+            // Ensure new elements are tagged for Music before relocating
+            tagElementsForFolder(folderId, folder.pattern);
+            if (relocate()) {
+                mo.disconnect();
+            }
+        });
+        mo.observe(statusBar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
 } else {
-// Other folders - just append to end
-statusBar.appendChild(toggle);
-statusBar.appendChild(folderWrapper);
+    // Tools and any other non-Music folders - append to end
+    statusBar.appendChild(toggle);
+    statusBar.appendChild(folderWrapper);
 }
 
-console.log(`Inserted status bar folder "${folder.name}" (${folderId})`);
+
+
 
 createdElements.push(toggle, folderWrapper);
 
@@ -333,7 +394,7 @@ attributeFilter: ['class', 'title', 'aria-label', 'name']
 });
 });
 
-console.log(`${FOLDERS.length} status bar folders created successfully!`);
+
 
 // Expose helper to toggle folders programmatically
 window.statusbarToggleFolders = (folderIndex) => {
