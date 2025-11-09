@@ -6,9 +6,12 @@ console.log('Tidal Status Bar widget starting...');
     const CONFIG = {
         updateInterval: 1000, // Update every 1 second
         maxTitleLength: 40,
+        minSpinnerDuration: 800, // Minimum time to show spinner (ms)
     };
 
     // State
+    let lastCommandTime = 0;
+    let isCommandPending = false;
 
     // Create styles
     const style = document.createElement('style');
@@ -100,6 +103,25 @@ console.log('Tidal Status Bar widget starting...');
         .tidal-statusbar-artwork:active {
             transform: scale(1.05);
         }
+
+        .tidal-statusbar-spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--colorBorder);
+            border-top-color: var(--colorFg);
+            animation: tidal-spin 0.8s linear infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes tidal-spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tidal-statusbar-artwork.loading {
+            opacity: 0.5;
+        }
     `;
     document.head.appendChild(style);
 
@@ -113,20 +135,32 @@ console.log('Tidal Status Bar widget starting...');
             <img class="tidal-statusbar-artwork" id="tidal-artwork" src="" alt="Album artwork">
             <div class="tidal-statusbar-controls">
                 <button class="tidal-statusbar-btn" id="tidal-prev" title="Previous">⏮</button>
-                <button class="tidal-statusbar-btn" id="tidal-play-pause" title="Play/Pause">⏸</button>
+                <button class="tidal-statusbar-btn" id="tidal-play-pause" title="Play/Pause">
+                    <span class="tidal-play-icon">⏸</span>
+                    <div class="tidal-statusbar-spinner" style="display: none;"></div>
+                </button>
                 <button class="tidal-statusbar-btn" id="tidal-next" title="Next">⏭</button>
             </div>
             <div class="tidal-statusbar-info">
-                <div class="tidal-statusbar-track">Not playing</div>
+                <div class="tidal-statusbar-track">Initializing...</div>
                 <div class="tidal-statusbar-artist"></div>
             </div>
             <div class="tidal-statusbar-time">0:00 / 0:00</div>
         `;
 
         // Add click handlers
-        wrapper.querySelector('#tidal-prev').addEventListener('click', () => sendCommand('previous'));
-        wrapper.querySelector('#tidal-play-pause').addEventListener('click', () => sendCommand('togglePlayPause'));
-        wrapper.querySelector('#tidal-next').addEventListener('click', () => sendCommand('next'));
+        wrapper.querySelector('#tidal-prev').addEventListener('click', () => {
+            showLoadingSpinner(wrapper);
+            sendCommand('previous');
+        });
+        wrapper.querySelector('#tidal-play-pause').addEventListener('click', () => {
+            showLoadingSpinner(wrapper);
+            sendCommand('togglePlayPause');
+        });
+        wrapper.querySelector('#tidal-next').addEventListener('click', () => {
+            showLoadingSpinner(wrapper);
+            sendCommand('next');
+        });
         
         // Click artwork to switch to Tidal tab
         wrapper.querySelector('#tidal-artwork').addEventListener('click', () => {
@@ -158,13 +192,58 @@ console.log('Tidal Status Bar widget starting...');
         return `${mins}:${secs.toString().padStart(2, '0')}`;
     }
 
+    // Show loading spinner immediately when button clicked
+    function showLoadingSpinner(widget) {
+        const playPauseBtn = widget.querySelector('#tidal-play-pause');
+        const playIcon = playPauseBtn?.querySelector('.tidal-play-icon');
+        const spinner = playPauseBtn?.querySelector('.tidal-statusbar-spinner');
+        
+        if (playIcon) playIcon.style.display = 'none';
+        if (spinner) spinner.style.display = 'block';
+        
+        // Track that we sent a command
+        lastCommandTime = Date.now();
+        isCommandPending = true;
+    }
+
     // Update widget UI
-    function updateWidget(widget, state) {
+    function updateWidget(widget, state, isLoading = false) {
         const trackEl = widget.querySelector('.tidal-statusbar-track');
         const artistEl = widget.querySelector('.tidal-statusbar-artist');
         const timeEl = widget.querySelector('.tidal-statusbar-time');
         const playPauseBtn = widget.querySelector('#tidal-play-pause');
+        const playIcon = playPauseBtn.querySelector('.tidal-play-icon');
+        const spinner = playPauseBtn.querySelector('.tidal-statusbar-spinner');
         const artworkImg = widget.querySelector('#tidal-artwork');
+
+        // Show/hide loading spinner
+        if (isLoading) {
+            if (playIcon) playIcon.style.display = 'none';
+            if (spinner) spinner.style.display = 'block';
+            trackEl.textContent = 'Loading controller...';
+            return;
+        }
+
+        // Check if we should keep showing spinner (minimum duration not elapsed yet)
+        const timeSinceCommand = Date.now() - lastCommandTime;
+        if (isCommandPending && timeSinceCommand < CONFIG.minSpinnerDuration) {
+            // Keep spinner visible for minimum duration
+            if (playIcon) playIcon.style.display = 'none';
+            if (spinner) spinner.style.display = 'block';
+            
+            // Schedule update after minimum duration
+            setTimeout(() => {
+                isCommandPending = false;
+                updateWidget(widget, state, false);
+            }, CONFIG.minSpinnerDuration - timeSinceCommand);
+            
+            // But still update the track info
+        } else {
+            // Command completed, hide spinner
+            isCommandPending = false;
+            if (playIcon) playIcon.style.display = 'inline';
+            if (spinner) spinner.style.display = 'none';
+        }
 
         // Truncate title if needed
         let title = state.trackTitle || 'Not playing';
@@ -175,7 +254,11 @@ console.log('Tidal Status Bar widget starting...');
         trackEl.textContent = title;
         artistEl.textContent = state.artist || '';
         timeEl.textContent = `${formatTime(state.currentTime)} / ${formatTime(state.duration)}`;
-        playPauseBtn.textContent = state.isPlaying ? '⏸' : '▶';
+        
+        // Update play/pause icon
+        if (playIcon) {
+            playIcon.textContent = state.isPlaying ? '⏸' : '▶';
+        }
         
         // Update artwork
         if (state.artworkUrl && artworkImg) {
@@ -246,15 +329,20 @@ console.log('Tidal Status Bar widget starting...');
                     try {
                         const state = JSON.parse(results[0]);
                         if (state) {
-                            updateWidget(widget, state);
+                            updateWidget(widget, state, false);
                         }
                     } catch (err) {
-                        // Invalid JSON, controller not ready
+                        // Invalid JSON, controller not ready - show loading
+                        updateWidget(widget, {}, true);
                     }
+                } else {
+                    // No controller yet - show loading
+                    updateWidget(widget, {}, true);
                 }
             });
         } catch (err) {
             // Silently fail - controller might not be loaded yet
+            updateWidget(widget, {}, true);
         }
     }
 
@@ -316,10 +404,8 @@ if (!window.TidalController) {
 
     // Inject widget into status bar
     function injectWidget() {
-        if (document.getElementById('tidal-statusbar-main')) {
-            return;
-        }
-
+        const existingWidget = document.getElementById('tidal-statusbar-main');
+        
         const statusBar = document.querySelector('.toolbar.toolbar-statusbar');
         if (!statusBar) {
             console.warn('Status bar not found, retrying...');
@@ -327,21 +413,44 @@ if (!window.TidalController) {
             return;
         }
 
-        const widget = createWidget();
-        statusBar.appendChild(widget);
-        console.log('Tidal status bar widget added');
+        // If widget exists but not in the status bar, remove it (happens on fullscreen toggle)
+        if (existingWidget && !statusBar.contains(existingWidget)) {
+            existingWidget.remove();
+        }
 
-        // Start polling
-        setInterval(() => {
-            injectController(); // Keep trying to inject
-            pollTidalState(widget);
-        }, CONFIG.updateInterval);
-
-        // Initial injection attempt
-        injectController();
+        // Only create if it doesn't exist
+        if (!document.getElementById('tidal-statusbar-main')) {
+            const widget = createWidget();
+            statusBar.appendChild(widget);
+            console.log('Tidal status bar widget added');
+        }
     }
 
+    // Watch for status bar changes (fullscreen toggle, etc)
+    const observer = new MutationObserver(() => {
+        injectWidget();
+    });
+
+    // Observe the entire document for status bar appearing/disappearing
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+
+    // Initial injection
     injectWidget();
+
+    // Start polling
+    setInterval(() => {
+        const widget = document.getElementById('tidal-statusbar-main');
+        if (!widget) return;
+        
+        injectController(); // Keep trying to inject
+        pollTidalState(widget);
+    }, CONFIG.updateInterval);
+
+    // Initial controller injection attempt
+    setTimeout(() => injectController(), 500);
 
 })();
 
