@@ -26,8 +26,8 @@ console.log('Tidal Status Bar widget starting...');
             font-size: 11px;
             user-select: none;
             border-left: 1px solid var(--colorBorder);
-            min-width: 200px;
-            max-width: 400px;
+            min-width: 300px;
+            max-width: 600px;
         }
 
         .tidal-statusbar-controls {
@@ -75,53 +75,75 @@ console.log('Tidal Status Bar widget starting...');
 
 
         .tidal-volume-control {
-            display: flex;
-            align-items: center;
-            gap: 4px;
             position: relative;
+        }
+
+        /* Vertical volume popup */
+        .tidal-volume-popup {
+            position: absolute;
+            bottom: calc(100% + 4px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--colorBg);
+            border: 1px solid var(--colorBorder);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            width: 40px;
+            height: 120px;
+            z-index: 1000;
+            display: none;
+            padding: 12px 0;
+        }
+
+        /* Tail/bridge to prevent gap - TIDAL's secret! */
+        .tidal-volume-popup::after {
+            content: "";
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 16px;
+            height: 16px;
+            background: var(--colorBg);
+            border-right: 1px solid var(--colorBorder);
+            border-bottom: 1px solid var(--colorBorder);
+            z-index: -1;
+        }
+
+        .tidal-volume-control:hover .tidal-volume-popup {
+            display: block;
         }
 
         .tidal-volume-slider {
-            width: 0;
-            opacity: 0;
-            transition: width 0.2s ease, opacity 0.2s ease;
-            height: 3px;
+            width: 4px;
+            height: 100%;
             background: var(--colorBorder);
-            border-radius: 1.5px;
+            border-radius: 2px;
             cursor: pointer;
             position: relative;
-        }
-
-        .tidal-volume-control:hover .tidal-volume-slider {
-            width: 50px;
-            opacity: 1;
+            margin: 0 auto;
         }
 
         .tidal-volume-slider-fill {
-            height: 100%;
+            width: 100%;
             background: #4ecdc4;
-            border-radius: 1.5px;
+            border-radius: 2px;
             transition: none;
-            position: relative;
+            position: absolute;
+            bottom: 0;
         }
 
         .tidal-volume-handle {
             position: absolute;
-            width: 8px;
-            height: 8px;
+            width: 12px;
+            height: 12px;
             background: var(--colorFg);
             border: 2px solid var(--colorBg);
             border-radius: 50%;
-            top: 50%;
-            right: -4px;
-            transform: translateY(-50%);
-            opacity: 0;
-            transition: opacity 0.2s ease;
+            left: 50%;
+            bottom: calc(100% - 6px);
+            transform: translateX(-50%);
             pointer-events: none;
-        }
-
-        .tidal-volume-control:hover .tidal-volume-handle {
-            opacity: 1;
         }
 
 
@@ -133,13 +155,30 @@ console.log('Tidal Status Bar widget starting...');
             flex-direction: column;
             gap: 2px;
             min-width: 0;
+            position: relative;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .tidal-statusbar-info:hover {
+            opacity: 0.8;
         }
 
         .tidal-statusbar-track {
             font-weight: 600;
             white-space: nowrap;
             overflow: hidden;
-            text-overflow: ellipsis;
+            position: relative;
+        }
+
+        .tidal-statusbar-track-inner {
+            display: inline-block;
+            padding-right: 20px;
+            animation: none;
+        }
+
+        .tidal-statusbar-track.overflowing .tidal-statusbar-track-inner {
+            animation: scroll-text 12s linear 2s infinite;
         }
 
         .tidal-statusbar-artist {
@@ -147,7 +186,26 @@ console.log('Tidal Status Bar widget starting...');
             font-size: 10px;
             white-space: nowrap;
             overflow: hidden;
-            text-overflow: ellipsis;
+            position: relative;
+        }
+
+        .tidal-statusbar-artist-inner {
+            display: inline-block;
+            padding-right: 20px;
+            animation: none;
+        }
+
+        .tidal-statusbar-artist.overflowing .tidal-statusbar-artist-inner {
+            animation: scroll-text 12s linear 2s infinite;
+        }
+
+        @keyframes scroll-text {
+            0%, 15% {
+                transform: translateX(0);
+            }
+            85%, 100% {
+                transform: translateX(calc(-100% + var(--container-width)));
+            }
         }
 
             .tidal-statusbar-time {
@@ -267,15 +325,16 @@ console.log('Tidal Status Bar widget starting...');
                display: block;
             }
 
-            .tidal-queue-header {
-               padding: 12px;
-               border-bottom: 1px solid var(--colorBorder);
-               font-weight: 600;
-               font-size: 12px;
-               display: flex;
-               justify-content: space-between;
-               align-items: center;
-            }
+             .tidal-queue-header {
+                padding: 12px;
+                border-bottom: 1px solid var(--colorBorder);
+                font-weight: 600;
+                font-size: 12px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+             }
 
             .tidal-queue-close {
                background: none;
@@ -349,9 +408,143 @@ console.log('Tidal Status Bar widget starting...');
                text-overflow: ellipsis;
             }
 
-            .tidal-queue-item.now-playing .tidal-queue-item-title {
-               color: var(--colorHighlight);
-            }
+             .tidal-queue-item.now-playing .tidal-queue-item-title {
+                color: var(--colorHighlight);
+             }
+
+             /* Search input in queue popup header */
+             .tidal-search-container {
+                flex: 1;
+                position: relative;
+                display: flex;
+                align-items: center;
+             }
+
+             .tidal-search-input {
+                width: 100%;
+                background: var(--colorBgDark);
+                border: 1px solid var(--colorBorder);
+                border-radius: 4px;
+                padding: 4px 24px 4px 8px;
+                color: var(--colorFg);
+                font-size: 11px;
+                outline: none;
+             }
+
+             .tidal-search-input:focus {
+                border-color: var(--colorHighlight);
+             }
+
+             .tidal-search-clear {
+                position: absolute;
+                right: 4px;
+                background: none;
+                border: none;
+                color: var(--colorFg);
+                cursor: pointer;
+                font-size: 14px;
+                opacity: 0.7;
+                padding: 2px 4px;
+                display: none;
+             }
+
+             .tidal-search-clear.visible {
+                display: block;
+             }
+
+             .tidal-search-clear:hover {
+                opacity: 1;
+             }
+
+             /* Search results */
+             .tidal-search-results {
+                display: none;
+                max-height: 300px;
+                overflow-y: auto;
+             }
+
+             .tidal-search-results.active {
+                display: block;
+             }
+
+             .tidal-search-section-header {
+                padding: 8px 12px;
+                font-size: 10px;
+                font-weight: 600;
+                opacity: 0.7;
+                text-transform: uppercase;
+                background: var(--colorBgDark);
+             }
+
+             .tidal-search-result-item {
+                display: flex;
+                align-items: center;
+                padding: 8px 12px;
+                cursor: pointer;
+                border-bottom: 1px solid var(--colorBorder);
+                transition: background-color 0.2s;
+             }
+
+             .tidal-search-result-item:hover {
+                background: rgba(255,255,255,0.05);
+             }
+
+             .tidal-search-result-artwork {
+                width: 32px;
+                height: 32px;
+                border-radius: 4px;
+                object-fit: cover;
+                margin-right: 8px;
+                background: var(--colorBgDark);
+             }
+
+             .tidal-search-result-artwork.artist {
+                border-radius: 50%;
+             }
+
+             .tidal-search-result-info {
+                flex: 1;
+                min-width: 0;
+             }
+
+             .tidal-search-result-title {
+                font-size: 11px;
+                font-weight: 600;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                margin-bottom: 2px;
+             }
+
+             .tidal-search-result-subtitle {
+                font-size: 10px;
+                opacity: 0.7;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+             }
+
+             .tidal-search-expand {
+                padding: 8px 12px;
+                background: none;
+                border: none;
+                border-bottom: 1px solid var(--colorBorder);
+                color: var(--colorFg);
+                cursor: pointer;
+                width: 100%;
+                text-align: left;
+                font-size: 10px;
+                opacity: 0.7;
+             }
+
+             .tidal-search-expand:hover {
+                opacity: 1;
+                background: rgba(255,255,255,0.05);
+             }
+
+             .tidal-artists-collapsed .tidal-search-result-item:nth-child(n+3) {
+                display: none;
+             }
 
 
 
@@ -368,6 +561,14 @@ console.log('Tidal Status Bar widget starting...');
 
         wrapper.innerHTML = `
             <img class="tidal-statusbar-artwork" id="tidal-artwork" src="" alt="Album artwork">
+            <div class="tidal-statusbar-info" id="tidal-track-info" title="Go to track page">
+                <div class="tidal-statusbar-track">
+                    <span class="tidal-statusbar-track-inner">Initializing...</span>
+                </div>
+                <div class="tidal-statusbar-artist">
+                    <span class="tidal-statusbar-artist-inner"></span>
+                </div>
+            </div>
              <div class="tidal-statusbar-controls">
                  <button class="tidal-statusbar-btn" id="tidal-shuffle" title="Toggle Shuffle">
                      <img class="button-icon favicon" src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/shuffle.svg" width="10" height="10" aria-hidden="true">
@@ -388,16 +589,14 @@ console.log('Tidal Status Bar widget starting...');
                             <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
                         </svg>
                     </button>
-                    <div class="tidal-volume-slider" id="tidal-volume-slider" title="Volume">
-                        <div class="tidal-volume-slider-fill" id="tidal-volume-fill">
-                            <div class="tidal-volume-handle" id="tidal-volume-handle"></div>
+                    <div class="tidal-volume-popup" id="tidal-volume-popup">
+                        <div class="tidal-volume-slider" id="tidal-volume-slider" title="Volume">
+                            <div class="tidal-volume-slider-fill" id="tidal-volume-fill">
+                                <div class="tidal-volume-handle" id="tidal-volume-handle"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="tidal-statusbar-info">
-                <div class="tidal-statusbar-track">Initializing...</div>
-                <div class="tidal-statusbar-artist"></div>
             </div>
             <div class="tidal-statusbar-time">0:00 / 0:00</div>
             <button class="tidal-statusbar-btn" id="tidal-queue" title="Play Queue" style="width: 22px; height: 22px;">
@@ -411,10 +610,17 @@ console.log('Tidal Status Bar widget starting...');
             <div class="tidal-queue-popup" id="tidal-queue-popup">
                 <div class="tidal-queue-header">
                     <span>Play Queue</span>
+                    <div class="tidal-search-container">
+                        <input type="text" class="tidal-search-input" id="tidal-search-input" placeholder="Search...">
+                        <button class="tidal-search-clear" id="tidal-search-clear">×</button>
+                    </div>
                     <button class="tidal-queue-close" id="tidal-queue-close">×</button>
                 </div>
                 <div class="tidal-queue-list" id="tidal-queue-list">
                     <!-- Queue items will be populated here -->
+                </div>
+                <div class="tidal-search-results" id="tidal-search-results">
+                    <!-- Search results will be populated here -->
                 </div>
             </div>
         `;
@@ -467,21 +673,54 @@ console.log('Tidal Status Bar widget starting...');
             }
         });
         
-        // Volume slider interaction with drag support
+        // Search input handler
+        const searchInput = wrapper.querySelector('#tidal-search-input');
+        const searchClear = wrapper.querySelector('#tidal-search-clear');
+        
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            
+            // Show/hide clear button
+            if (query.length > 0) {
+                searchClear.classList.add('visible');
+            } else {
+                searchClear.classList.remove('visible');
+                // Show queue when search is cleared
+                showQueueView(wrapper);
+                return;
+            }
+            
+            // Trigger search on TIDAL
+            if (query.length >= 2) {
+                performSearch(wrapper, query);
+            }
+        });
+        
+        // Clear search button
+        searchClear.addEventListener('click', () => {
+            searchInput.value = '';
+            searchClear.classList.remove('visible');
+            showQueueView(wrapper);
+        });
+        
+        // Volume slider interaction with drag support (VERTICAL)
         const volumeSlider = wrapper.querySelector('#tidal-volume-slider');
         const volumeFill = wrapper.querySelector('#tidal-volume-fill');
         const volumeHandle = wrapper.querySelector('#tidal-volume-handle');
         let isDragging = false;
         let dragTimeout = null;
         
-        const updateVolume = (clientX) => {
+        const updateVolume = (clientY) => {
             const rect = volumeSlider.getBoundingClientRect();
-            const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            // VERTICAL: Calculate from bottom (reversed Y-axis)
+            // Bottom of slider = 100% volume, Top = 0% volume
+            const percent = Math.max(0, Math.min(1, (rect.bottom - clientY) / rect.height));
             
-            // Instant visual feedback
-            volumeFill.style.width = `${percent * 100}%`;
+            // Instant visual feedback (height from bottom)
+            volumeFill.style.height = `${percent * 100}%`;
             
-
+            // Update handle position (it's inside fill, positioned at top of fill)
+            // No additional update needed - handle moves with fill automatically
             
             // Clear existing timeout
             if (dragTimeout) clearTimeout(dragTimeout);
@@ -502,13 +741,13 @@ console.log('Tidal Status Bar widget starting...');
         
         volumeSlider.addEventListener('mousedown', (e) => {
             isDragging = true;
-            updateVolume(e.clientX);
+            updateVolume(e.clientY);
             e.preventDefault();
         });
         
         document.addEventListener('mousemove', (e) => {
             if (isDragging) {
-                updateVolume(e.clientX);
+                updateVolume(e.clientY);
             }
         });
         
@@ -521,7 +760,7 @@ console.log('Tidal Status Bar widget starting...');
                     dragTimeout = null;
                 }
                 const rect = volumeSlider.getBoundingClientRect();
-                const percent = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+                const percent = Math.max(0, Math.min(1, (rect.bottom - event.clientY) / rect.height));
                 sendCommand('setVolume', percent);
             }
         });
@@ -543,6 +782,37 @@ console.log('Tidal Status Bar widget starting...');
             } else {
                 console.warn('Could not find tab ID for Tidal webview');
             }
+        });
+        
+        // Click track info to navigate to track page
+        wrapper.querySelector('#tidal-track-info').addEventListener('click', () => {
+            const webview = findTidalWebview();
+            if (!webview) {
+                console.warn('No Tidal tab to switch to');
+                return;
+            }
+
+            // Navigate to the current track page
+            webview.executeScript({
+                code: `
+                    (function() {
+                        const trackLink = document.querySelector('[data-test="footer-track-title"] a');
+                        if (trackLink) {
+                            trackLink.click();
+                            return { success: true };
+                        }
+                        return { success: false, message: 'Track link not found' };
+                    })()
+                `
+            }, (results) => {
+                if (results && results[0] && results[0].success) {
+                    // Also switch to the TIDAL tab
+                    const tabId = parseInt(webview.getAttribute('tab_id'));
+                    if (tabId) {
+                        chrome.tabs.update(tabId, {active: true});
+                    }
+                }
+            });
         });
 
         return wrapper;
@@ -593,6 +863,28 @@ console.log('Tidal Status Bar widget starting...');
     function closeQueuePopup(widget) {
         const popup = widget.querySelector('#tidal-queue-popup');
         popup.classList.remove('open');
+        // Clear search when closing
+        const searchInput = widget.querySelector('#tidal-search-input');
+        const searchClear = widget.querySelector('#tidal-search-clear');
+        if (searchInput) searchInput.value = '';
+        if (searchClear) searchClear.classList.remove('visible');
+        showQueueView(widget);
+    }
+    
+    // Show queue view (hide search results)
+    function showQueueView(widget) {
+        const queueList = widget.querySelector('#tidal-queue-list');
+        const searchResults = widget.querySelector('#tidal-search-results');
+        if (queueList) queueList.style.display = 'block';
+        if (searchResults) searchResults.classList.remove('active');
+    }
+    
+    // Show search results view (hide queue)
+    function showSearchView(widget) {
+        const queueList = widget.querySelector('#tidal-queue-list');
+        const searchResults = widget.querySelector('#tidal-search-results');
+        if (queueList) queueList.style.display = 'none';
+        if (searchResults) searchResults.classList.add('active');
     }
     
     // Load play queue data
@@ -659,6 +951,257 @@ console.log('Tidal Status Bar widget starting...');
         });
     }
 
+    // Perform search on TIDAL
+    function performSearch(widget, query) {
+        const webview = findTidalWebview();
+        if (!webview) return;
+        
+        console.log('Performing search for:', query);
+        
+        // Send search query to TIDAL
+        webview.executeScript({
+            code: `
+                (function() {
+                    const input = document.querySelector('[data-test="search-popover-search-field"]');
+                    if (!input) return { success: false, message: 'Search input not found' };
+                    
+                    input.click();
+                    input.focus();
+                    input.value = '${query.replace(/'/g, "\\'")}';
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+                    
+                    return { success: true, message: 'Search triggered' };
+                })()
+            `
+        }, (results) => {
+            if (results && results[0] && results[0].success) {
+                console.log('Search triggered, fetching results...');
+                // Wait a moment for results to populate, then fetch them
+                setTimeout(() => fetchSearchResults(widget), 500);
+            } else {
+                console.error('Failed to trigger search:', results);
+            }
+        });
+    }
+    
+    // Fetch search results from TIDAL popover
+    function fetchSearchResults(widget) {
+        const webview = findTidalWebview();
+        if (!webview) return;
+        
+        webview.executeScript({
+            code: `
+                (function() {
+                    const popover = document.querySelector('[data-test="search-popover-popover"]');
+                    if (!popover) return { success: false, artists: [], tracks: [] };
+                    
+                    const artistResults = Array.from(popover.querySelectorAll('[data-test^="artist-direct-hit-"]:not([data-test$="--play-button"]):not([data-test$="--context-menu-button"])')).map(el => ({
+                        type: 'artist',
+                        dataTest: el.getAttribute('data-test'),
+                        name: el.querySelector('a')?.textContent,
+                        url: el.querySelector('a')?.href,
+                        artwork: el.querySelector('img')?.src
+                    }));
+                    
+                    const trackResults = Array.from(popover.querySelectorAll('[data-test^="track-direct-hit-"]:not([data-test$="--play-button"]):not([data-test$="--context-menu-button"])')).map(el => ({
+                        type: 'track',
+                        dataTest: el.getAttribute('data-test'),
+                        title: el.querySelector('a')?.textContent,
+                        artist: Array.from(el.querySelectorAll('[data-test="grid-item-detail-text-title-artist"]')).map(a => a.textContent).join(', '),
+                        url: el.querySelector('a')?.href,
+                        artwork: el.querySelector('img')?.src
+                    }));
+                    
+                    return { success: true, artists: artistResults, tracks: trackResults };
+                })()
+            `
+        }, (results) => {
+            if (results && results[0] && results[0].success) {
+                console.log('Search results:', results[0]);
+                displaySearchResults(widget, results[0].artists, results[0].tracks);
+            } else {
+                console.error('Failed to fetch search results');
+            }
+        });
+    }
+
+    // Display search results
+    function displaySearchResults(widget, artists, tracks) {
+        const resultsContainer = widget.querySelector('#tidal-search-results');
+        resultsContainer.innerHTML = '';
+        
+        // Show search view
+        showSearchView(widget);
+        
+        // Artists section
+        if (artists && artists.length > 0) {
+            const artistsSection = document.createElement('div');
+            artistsSection.className = 'tidal-artists-section tidal-artists-collapsed';
+            artistsSection.id = 'tidal-artists-section';
+            
+            const header = document.createElement('div');
+            header.className = 'tidal-search-section-header';
+            header.textContent = `Artists (${artists.length})`;
+            artistsSection.appendChild(header);
+            
+            artists.forEach(artist => {
+                const item = createSearchResultItem(artist);
+                artistsSection.appendChild(item);
+            });
+            
+            // Add expand button if more than 2 artists
+            if (artists.length > 2) {
+                const expandBtn = document.createElement('button');
+                expandBtn.className = 'tidal-search-expand';
+                expandBtn.id = 'tidal-artists-expand';
+                expandBtn.textContent = `Show ${artists.length - 2} more artists...`;
+                expandBtn.addEventListener('click', () => {
+                    artistsSection.classList.toggle('tidal-artists-collapsed');
+                    if (artistsSection.classList.contains('tidal-artists-collapsed')) {
+                        expandBtn.textContent = `Show ${artists.length - 2} more artists...`;
+                    } else {
+                        expandBtn.textContent = 'Show fewer artists';
+                    }
+                });
+                artistsSection.appendChild(expandBtn);
+            }
+            
+            resultsContainer.appendChild(artistsSection);
+        }
+        
+        // Tracks section
+        if (tracks && tracks.length > 0) {
+            const tracksSection = document.createElement('div');
+            tracksSection.className = 'tidal-tracks-section';
+            
+            const header = document.createElement('div');
+            header.className = 'tidal-search-section-header';
+            header.textContent = `Tracks (${tracks.length})`;
+            tracksSection.appendChild(header);
+            
+            tracks.forEach(track => {
+                const item = createSearchResultItem(track);
+                tracksSection.appendChild(item);
+            });
+            
+            resultsContainer.appendChild(tracksSection);
+        }
+        
+        // Show "no results" if empty
+        if ((!artists || artists.length === 0) && (!tracks || tracks.length === 0)) {
+            resultsContainer.innerHTML = '<div style="padding: 20px; text-align: center; opacity: 0.7;">No results found</div>';
+        }
+    }
+    
+    // Create search result item element
+    function createSearchResultItem(item) {
+        const div = document.createElement('div');
+        div.className = 'tidal-search-result-item';
+        div.dataset.url = item.url;
+        div.dataset.dataTest = item.dataTest;
+        div.dataset.type = item.type;
+        
+        const artwork = document.createElement('img');
+        artwork.className = `tidal-search-result-artwork ${item.type}`;
+        artwork.src = item.artwork || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBmaWxsPSIjMzMzIi8+Cjx0ZXh0IHg9IjE2IiB5PSIyMCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEwIiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4/PC90ZXh0Pgo8L3N2Zz4K';
+        div.appendChild(artwork);
+        
+        const info = document.createElement('div');
+        info.className = 'tidal-search-result-info';
+        
+        const title = document.createElement('div');
+        title.className = 'tidal-search-result-title';
+        title.textContent = item.type === 'artist' ? item.name : item.title;
+        info.appendChild(title);
+        
+        if (item.type === 'track' && item.artist) {
+            const subtitle = document.createElement('div');
+            subtitle.className = 'tidal-search-result-subtitle';
+            subtitle.textContent = item.artist;
+            info.appendChild(subtitle);
+        }
+        
+        div.appendChild(info);
+        
+        // Add click handler
+        div.addEventListener('click', () => {
+            playSearchResult(item);
+        });
+        
+        return div;
+    }
+    
+    // Play search result
+    function playSearchResult(item) {
+        const webview = findTidalWebview();
+        if (!webview) return;
+        
+        console.log('Playing search result:', item);
+        
+        // For artists: click play button AND navigate to artist page
+        // For tracks: click play button
+        if (item.type === 'artist') {
+            webview.executeScript({
+                code: `
+                    (function() {
+                        const dataTest = '${item.dataTest}';
+                        const playBtnDataTest = dataTest + '--play-button';
+                        const playBtn = document.querySelector('[data-test="' + playBtnDataTest + '"]');
+                        const link = document.querySelector('[data-test="' + dataTest + '"] a');
+                        
+                        // First click play to start music
+                        if (playBtn) {
+                            playBtn.click();
+                        }
+                        
+                        // Then navigate to artist page after a short delay
+                        setTimeout(() => {
+                            if (link) {
+                                link.click();
+                            }
+                        }, 300);
+                        
+                        return { success: true, message: 'Playing and navigating to artist' };
+                    })()
+                `
+            }, (results) => {
+                if (results && results[0]) {
+                    console.log('Artist action result:', results[0]);
+                }
+            });
+        } else {
+            // For tracks: click play button
+            webview.executeScript({
+                code: `
+                    (function() {
+                        const dataTest = '${item.dataTest}';
+                        const playBtnDataTest = dataTest + '--play-button';
+                        const playBtn = document.querySelector('[data-test="' + playBtnDataTest + '"]');
+                        
+                        if (playBtn) {
+                            playBtn.click();
+                            return { success: true, message: 'Clicked play button' };
+                        }
+                        
+                        // Fallback: navigate to URL
+                        const link = document.querySelector('[data-test="' + dataTest + '"] a');
+                        if (link) {
+                            link.click();
+                            return { success: true, message: 'Clicked link' };
+                        }
+                        
+                        return { success: false, message: 'No clickable element found' };
+                    })()
+                `
+            }, (results) => {
+                if (results && results[0]) {
+                    console.log('Play result:', results[0]);
+                }
+            });
+        }
+    }
+
     // Jump to specific track in queue
     function jumpToTrackInQueue(index) {
         const webview = findTidalWebview();
@@ -719,19 +1262,7 @@ console.log('Tidal Status Bar widget starting...');
                 
                 if (response.success) {
                     console.log('Tidal Queue: SUCCESS -', response.message);
-                    // Update the queue display immediately to show selected track
-                    const widget = document.querySelector('#tidal-statusbar-widget');
-                    if (widget) {
-                        // Remove now-playing class from all items
-                        const allItems = widget.querySelectorAll('.tidal-queue-item');
-                        allItems.forEach(item => item.classList.remove('now-playing'));
-                        
-                        // Add now-playing class to the clicked item
-                        const clickedItem = widget.querySelector(`[data-index="${index}"]`);
-                        if (clickedItem) {
-                            clickedItem.classList.add('now-playing');
-                        }
-                    }
+                    // UI is already updated in the click handler
                 } else {
                     console.warn('Tidal Queue: FAILED -', response.message);
                 }
@@ -744,7 +1275,9 @@ console.log('Tidal Status Bar widget starting...');
     // Update widget UI
     function updateWidget(widget, state, isLoading = false) {
         const trackEl = widget.querySelector('.tidal-statusbar-track');
+        const trackInner = widget.querySelector('.tidal-statusbar-track-inner');
         const artistEl = widget.querySelector('.tidal-statusbar-artist');
+        const artistInner = widget.querySelector('.tidal-statusbar-artist-inner');
         const timeEl = widget.querySelector('.tidal-statusbar-time');
         const playPauseBtn = widget.querySelector('#tidal-play-pause');
         const playIcon = playPauseBtn.querySelector('.tidal-play-icon');
@@ -755,7 +1288,7 @@ console.log('Tidal Status Bar widget starting...');
         if (isLoading) {
             if (playIcon) playIcon.style.display = 'none';
             if (spinner) spinner.style.display = 'block';
-            trackEl.textContent = 'Loading controller...';
+            if (trackInner) trackInner.textContent = 'Loading controller...';
             return;
         }
 
@@ -780,15 +1313,38 @@ console.log('Tidal Status Bar widget starting...');
             if (spinner) spinner.style.display = 'none';
         }
 
-        // Truncate title if needed
-        let title = state.trackTitle || 'Not playing';
-        if (title.length > CONFIG.maxTitleLength) {
-            title = title.substring(0, CONFIG.maxTitleLength - 3) + '...';
-        }
-
-        trackEl.textContent = title;
-        artistEl.textContent = state.artist || '';
+        // Update track and artist text
+        const title = state.trackTitle || 'Not playing';
+        const artist = state.artist || '';
+        
+        if (trackInner) trackInner.textContent = title;
+        if (artistInner) artistInner.textContent = artist;
         timeEl.textContent = `${formatTime(state.currentTime)} / ${formatTime(state.duration)}`;
+        
+        // Check if text overflows and enable scroll animation
+        requestAnimationFrame(() => {
+            if (trackEl && trackInner) {
+                const trackWidth = trackEl.offsetWidth;
+                const trackInnerWidth = trackInner.offsetWidth;
+                if (trackInnerWidth > trackWidth) {
+                    trackEl.classList.add('overflowing');
+                    trackEl.style.setProperty('--container-width', trackWidth + 'px');
+                } else {
+                    trackEl.classList.remove('overflowing');
+                }
+            }
+            
+            if (artistEl && artistInner) {
+                const artistWidth = artistEl.offsetWidth;
+                const artistInnerWidth = artistInner.offsetWidth;
+                if (artistInnerWidth > artistWidth) {
+                    artistEl.classList.add('overflowing');
+                    artistEl.style.setProperty('--container-width', artistWidth + 'px');
+                } else {
+                    artistEl.classList.remove('overflowing');
+                }
+            }
+        });
         
         // Update play/pause icon
         if (playIcon) {
@@ -847,7 +1403,7 @@ console.log('Tidal Status Bar widget starting...');
         }
         
         if (volumeFill && typeof state.volumeLevel === 'number') {
-            volumeFill.style.width = `${state.volumeLevel * 100}%`;
+            volumeFill.style.height = `${state.volumeLevel * 100}%`;
         }
         
 

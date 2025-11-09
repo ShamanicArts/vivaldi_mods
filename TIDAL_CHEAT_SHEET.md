@@ -372,6 +372,147 @@ const buttonHTML = `
 
 ---
 
+## Search Integration
+
+### CRITICAL: Search Triggering Behavior
+
+**The search popover is React-controlled and ONLY responds to trusted user input:**
+
+1. ✅ **WORKS**: User typing directly in TIDAL page
+2. ✅ **WORKS**: `webview.executeScript()` from Vivaldi UI (treated as trusted)
+3. ❌ **FAILS**: Programmatic events in TIDAL console (not trusted by React)
+4. ❌ **FAILS**: `dispatchEvent()` from TIDAL DevTools
+
+**Correct way to trigger search from Vivaldi extension:**
+```javascript
+// From Vivaldi UI console (NOT Tidal console)
+const webview = document.querySelector('webview[src*="tidal.com"]');
+webview.executeScript({
+    code: `
+        (function() {
+            const input = document.querySelector('[data-test="search-popover-search-field"]');
+            input.click();
+            input.focus();
+            input.value = 'radiohead';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+            return 'Search triggered';
+        })()
+    `
+});
+```
+
+### Search Interface Selectors
+
+```javascript
+// Search input (always exists in DOM)
+const searchInput = document.querySelector('[data-test="search-popover-search-field"]');
+
+// Search container (gets _active class when search is open)
+const searchContainer = document.querySelector('[data-test="search-popover-container"]');
+const isSearchActive = searchContainer?.classList.contains('_active_5dd5be1');
+
+// Search popover (ONLY exists when search results are showing)
+const searchPopover = document.querySelector('[data-test="search-popover-popover"]');
+// Returns null when search is closed!
+```
+
+### Search Result Selectors (PROVEN WORKING)
+
+**IMPORTANT**: Each result has 3 DOM elements with similar data-test attributes:
+- `artist-direct-hit-12345` - The main container (USE THIS)
+- `artist-direct-hit-12345--play-button` - The play button child
+- `artist-direct-hit-12345--context-menu-button` - The menu button child
+
+**Always exclude the child elements:**
+
+```javascript
+// Artist results (correct selector)
+const artists = document.querySelectorAll(
+    '[data-test^="artist-direct-hit-"]:not([data-test$="--play-button"]):not([data-test$="--context-menu-button"])'
+);
+
+// Track results (correct selector)  
+const tracks = document.querySelectorAll(
+    '[data-test^="track-direct-hit-"]:not([data-test$="--play-button"]):not([data-test$="--context-menu-button"])'
+);
+```
+
+### Extract Search Results Data
+
+```javascript
+// Get all search results from active popover
+function getSearchResults() {
+    const popover = document.querySelector('[data-test="search-popover-popover"]');
+    if (!popover) return { artists: [], tracks: [] };
+    
+    // Artist results
+    const artistResults = Array.from(
+        popover.querySelectorAll('[data-test^="artist-direct-hit-"]:not([data-test$="--play-button"]):not([data-test$="--context-menu-button"])')
+    ).map(el => ({
+        type: 'artist',
+        dataTest: el.getAttribute('data-test'),
+        name: el.querySelector('a')?.textContent,
+        url: el.querySelector('a')?.href,
+        artwork: el.querySelector('img')?.src
+    }));
+    
+    // Track results
+    const trackResults = Array.from(
+        popover.querySelectorAll('[data-test^="track-direct-hit-"]:not([data-test$="--play-button"]):not([data-test$="--context-menu-button"])')
+    ).map(el => ({
+        type: 'track',
+        dataTest: el.getAttribute('data-test'),
+        title: el.querySelector('a')?.textContent,
+        artist: Array.from(el.querySelectorAll('[data-test="grid-item-detail-text-title-artist"]')).map(a => a.textContent).join(', '),
+        url: el.querySelector('a')?.href,
+        artwork: el.querySelector('img')?.src
+    }));
+    
+    return { artists: artistResults, tracks: trackResults };
+}
+```
+
+### Playing Search Results
+
+**Different behavior for tracks vs artists:**
+
+```javascript
+// For TRACKS: Click the play button to start playback
+function playTrack(dataTest) {
+    const playBtn = document.querySelector(`[data-test="${dataTest}--play-button"]`);
+    if (playBtn) {
+        playBtn.click(); // Starts playing immediately
+        return true;
+    }
+    return false;
+}
+
+// For ARTISTS: Click play button THEN navigate to page
+function playArtist(dataTest) {
+    const playBtn = document.querySelector(`[data-test="${dataTest}--play-button"]`);
+    const link = document.querySelector(`[data-test="${dataTest}"] a`);
+    
+    // Start music playing
+    if (playBtn) playBtn.click();
+    
+    // Navigate to artist page after short delay
+    setTimeout(() => {
+        if (link) link.click();
+    }, 300);
+}
+```
+
+### Search Implementation Notes
+
+- **Minimum query length**: 2 characters before search triggers
+- **Delay before fetching**: 500ms delay after triggering to allow results to load
+- **Dynamic popover**: The `[data-test="search-popover-popover"]` element is created/destroyed dynamically
+- **Event listeners**: `getEventListeners()` shows only "invalid" - React handles all interactions internally
+- **Container active state**: `_active_5dd5be1` class is added to container when search is active
+
+---
+
 ## Complete Button Map from tidal.com
 
 All buttons discoverable via:
