@@ -12,6 +12,15 @@ console.log('Tidal Status Bar widget starting...');
     // State
     let lastCommandTime = 0;
     let isCommandPending = false;
+    
+    // Optimistic UI state (for instant feedback)
+    let optimisticState = {
+        isFavorite: null,
+        isShuffle: null,
+        repeatMode: null,
+        isMuted: null,
+        isPlaying: null
+    };
 
     // Create styles
     const style = document.createElement('style');
@@ -625,30 +634,89 @@ console.log('Tidal Status Bar widget starting...');
             </div>
         `;
 
-        // Add click handlers
+        // Add click handlers with optimistic UI updates
         wrapper.querySelector('#tidal-shuffle').addEventListener('click', () => {
+            // Optimistic: toggle immediately
+            const shuffleBtn = wrapper.querySelector('#tidal-shuffle');
+            const currentState = shuffleBtn.classList.contains('active');
+            optimisticState.isShuffle = !currentState;
+            shuffleBtn.classList.toggle('active', optimisticState.isShuffle);
+            
             sendCommand('toggleShuffle');
         });
+        
         wrapper.querySelector('#tidal-prev').addEventListener('click', () => {
             showLoadingSpinner(wrapper);
             sendCommand('previous');
         });
+        
         wrapper.querySelector('#tidal-play-pause').addEventListener('click', () => {
+            // Optimistic: toggle play state immediately
+            const playIcon = wrapper.querySelector('.tidal-play-icon');
+            const currentPlaying = playIcon?.textContent === '⏸';
+            optimisticState.isPlaying = !currentPlaying;
+            if (playIcon) {
+                playIcon.textContent = optimisticState.isPlaying ? '⏸' : '▶';
+            }
+            
             showLoadingSpinner(wrapper);
             sendCommand('togglePlayPause');
         });
+        
         wrapper.querySelector('#tidal-next').addEventListener('click', () => {
             showLoadingSpinner(wrapper);
             sendCommand('next');
         });
+        
         wrapper.querySelector('#tidal-repeat').addEventListener('click', () => {
+            // Optimistic: cycle repeat mode immediately
+            const repeatBtn = wrapper.querySelector('#tidal-repeat');
+            let currentMode = 'off';
+            if (repeatBtn.classList.contains('repeat-one')) {
+                currentMode = 'one';
+            } else if (repeatBtn.classList.contains('active')) {
+                currentMode = 'all';
+            }
+            
+            // Cycle: off -> all -> one -> off
+            const nextMode = currentMode === 'off' ? 'all' : (currentMode === 'all' ? 'one' : 'off');
+            optimisticState.repeatMode = nextMode;
+            
+            repeatBtn.classList.remove('active', 'repeat-one');
+            if (nextMode === 'one') {
+                repeatBtn.classList.add('repeat-one');
+            } else if (nextMode === 'all') {
+                repeatBtn.classList.add('active');
+            }
+            
             sendCommand('cycleRepeatMode');
         });
+        
         wrapper.querySelector('#tidal-favorite').addEventListener('click', () => {
-            showLoadingSpinner(wrapper);
+            // Optimistic: toggle favorite immediately
+            const favoriteBtn = wrapper.querySelector('#tidal-favorite');
+            const currentFavorite = favoriteBtn.classList.contains('active');
+            optimisticState.isFavorite = !currentFavorite;
+            favoriteBtn.textContent = optimisticState.isFavorite ? '♥' : '♡';
+            favoriteBtn.classList.toggle('active', optimisticState.isFavorite);
+            
             sendCommand('toggleFavorite');
         });
+        
         wrapper.querySelector('#tidal-mute').addEventListener('click', () => {
+            // Optimistic: toggle mute immediately
+            const muteBtn = wrapper.querySelector('#tidal-mute');
+            const svg = muteBtn.querySelector('svg path');
+            const currentMuted = muteBtn.classList.contains('active');
+            optimisticState.isMuted = !currentMuted;
+            
+            if (optimisticState.isMuted) {
+                svg.setAttribute('d', 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z');
+            } else {
+                svg.setAttribute('d', 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z');
+            }
+            muteBtn.classList.toggle('active', optimisticState.isMuted);
+            
             sendCommand('toggleMute');
         });
         
@@ -1346,9 +1414,33 @@ console.log('Tidal Status Bar widget starting...');
             }
         });
         
+        // Use optimistic state if available, otherwise use polled state
+        const effectiveIsPlaying = optimisticState.isPlaying !== null ? optimisticState.isPlaying : state.isPlaying;
+        const effectiveIsFavorite = optimisticState.isFavorite !== null ? optimisticState.isFavorite : state.isFavorite;
+        const effectiveIsShuffle = optimisticState.isShuffle !== null ? optimisticState.isShuffle : state.isShuffle;
+        const effectiveRepeatMode = optimisticState.repeatMode !== null ? optimisticState.repeatMode : state.repeatMode;
+        const effectiveIsMuted = optimisticState.isMuted !== null ? optimisticState.isMuted : state.isMuted;
+        
+        // Clear optimistic state once real state confirms (they match)
+        if (optimisticState.isPlaying !== null && optimisticState.isPlaying === state.isPlaying) {
+            optimisticState.isPlaying = null;
+        }
+        if (optimisticState.isFavorite !== null && optimisticState.isFavorite === state.isFavorite) {
+            optimisticState.isFavorite = null;
+        }
+        if (optimisticState.isShuffle !== null && optimisticState.isShuffle === state.isShuffle) {
+            optimisticState.isShuffle = null;
+        }
+        if (optimisticState.repeatMode !== null && optimisticState.repeatMode === state.repeatMode) {
+            optimisticState.repeatMode = null;
+        }
+        if (optimisticState.isMuted !== null && optimisticState.isMuted === state.isMuted) {
+            optimisticState.isMuted = null;
+        }
+        
         // Update play/pause icon
         if (playIcon) {
-            playIcon.textContent = state.isPlaying ? '⏸' : '▶';
+            playIcon.textContent = effectiveIsPlaying ? '⏸' : '▶';
         }
         
 // Update artwork - only show if we have a valid URL
@@ -1362,14 +1454,14 @@ console.log('Tidal Status Bar widget starting...');
         // Update favorite button
         const favoriteBtn = widget.querySelector('#tidal-favorite');
         if (favoriteBtn) {
-            favoriteBtn.textContent = state.isFavorite ? '♥' : '♡';
-            favoriteBtn.classList.toggle('active', state.isFavorite);
+            favoriteBtn.textContent = effectiveIsFavorite ? '♥' : '♡';
+            favoriteBtn.classList.toggle('active', effectiveIsFavorite);
         }
         
         // Update shuffle button
         const shuffleBtn = widget.querySelector('#tidal-shuffle');
         if (shuffleBtn) {
-            shuffleBtn.classList.toggle('active', !!state.isShuffle);
+            shuffleBtn.classList.toggle('active', !!effectiveIsShuffle);
         }
 
         // Update repeat button
@@ -1379,9 +1471,9 @@ console.log('Tidal Status Bar widget starting...');
             repeatBtn.classList.remove('active', 'repeat-one');
             
             // Add appropriate class based on state
-            if (state.repeatMode === 'one') {
+            if (effectiveRepeatMode === 'one') {
                 repeatBtn.classList.add('repeat-one');
-            } else if (state.repeatMode === 'all') {
+            } else if (effectiveRepeatMode === 'all') {
                 repeatBtn.classList.add('active');
             }
             // 'off' state gets no special class
@@ -1394,12 +1486,12 @@ console.log('Tidal Status Bar widget starting...');
         if (muteBtn) {
             // Update SVG icon for mute state
             const svg = muteBtn.querySelector('svg path');
-            if (state.isMuted) {
+            if (effectiveIsMuted) {
                 svg.setAttribute('d', 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z');
             } else {
                 svg.setAttribute('d', 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z');
             }
-            muteBtn.classList.toggle('active', state.isMuted);
+            muteBtn.classList.toggle('active', effectiveIsMuted);
         }
         
         if (volumeFill && typeof state.volumeLevel === 'number') {
