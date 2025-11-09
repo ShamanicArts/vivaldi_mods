@@ -124,6 +124,254 @@ These controls were discovered and can be added to future versions:
 
 ---
 
+## Vivaldi Webview Integration
+
+### IMPORTANT: Where to Run Commands
+
+**Vivaldi UI DevTools (F12 from Vivaldi window)**: 
+- Use `webview.executeScript()` to run commands in Tidal webviews
+- Access TidalController methods via injected code
+
+**Tidal DevTools (F12 from Tidal tab)**:
+- Run `document.querySelector()` and direct DOM queries
+- Test selectors and inspect elements
+- TidalController is already available
+
+### Executing JavaScript in Tidal Webviews
+```javascript
+// Find Tidal webview
+const tidalWebview = Array.from(document.querySelectorAll('webview')).find(wv => 
+    wv.getAttribute('src') && wv.getAttribute('src').includes('tidal.com')
+);
+
+// Execute script and get results
+webview.executeScript({ code: 'document.title' }, (results) => {
+    console.log('Tidal tab title:', results[0]);
+});
+
+// IMPORTANT: executeScript uses callbacks, not promises
+// results[0] contains the actual return value
+// Do NOT use .then() - use callback function instead
+```
+
+---
+
+## Play Queue Integration
+
+### Queue Item Selectors (PROVEN WORKING)
+```javascript
+// The ONLY reliable selector for play queue items
+document.querySelectorAll('[data-test="playqueue-item"]')
+
+// Get queue item details
+const queueItems = document.querySelectorAll('[data-test="playqueue-item"]');
+Array.from(queueItems).map((item, index) => {
+    const titleEl = item.querySelector('[data-test="playqueue-item-title"]');
+    const artistEls = item.querySelectorAll('[data-test="grid-item-detail-text-title-artist"]');
+    const imgEl = item.querySelector('img');
+    const isNowPlaying = item.querySelector('[data-test="nowplaying-icon"]') !== null;
+    
+    return {
+        index,
+        title: titleEl?.textContent?.trim() || '',
+        artist: Array.from(artistEls).map(a => a.textContent.trim()).join(', '),
+        artwork: imgEl?.src || '',
+        isNowPlaying,
+        element: item // Keep reference for click functionality
+    };
+});
+```
+
+### Jumping to Specific Queue Tracks
+```javascript
+// Click a specific queue item to jump to it
+function jumpToQueueTrack(index) {
+    const queueItems = document.querySelectorAll('[data-test="playqueue-item"]');
+    
+    if (queueItems.length > index && queueItems[index]) {
+        const targetItem = queueItems[index];
+        
+        // Try clicking the item itself first
+        if (typeof targetItem.click === 'function') {
+            targetItem.click();
+            return true;
+        }
+        
+        // Fallback: click the title within the item
+        const titleEl = targetItem.querySelector('[data-test="playqueue-item-title"]');
+        if (titleEl && typeof titleEl.click === 'function') {
+            titleEl.click();
+            return true;
+        }
+        
+        // Fallback: click any button within the item
+        const playButton = targetItem.querySelector('button, [role="button"]');
+        if (playButton && typeof playButton.click === 'function') {
+            playButton.click();
+            return true;
+        }
+    }
+    
+    return false;
+}
+```
+
+### Queue UI Controls
+```javascript
+// Open play queue sidebar
+document.querySelector('[data-test="play-queue-button"]')?.click();
+
+// Clear play queue
+document.querySelector('[data-test="nowplaying-playqueue-clear"]')?.click();
+
+// Save queue as playlist
+document.querySelector('[data-test="nowplaying-playqueue-save"]')?.click();
+```
+
+---
+
+## Shuffle/Repeat State Detection
+
+### Shuffle Button State
+```javascript
+// Shuffle button element
+const shuffleBtn = document.querySelector('[data-test="shuffle"]');
+
+// Check if shuffle is ON (has active styling)
+const isShuffleOn = shuffleBtn && shuffleBtn.classList.contains('active');
+
+// Toggle shuffle
+shuffleBtn?.click();
+```
+
+### Repeat Button States (3 states!)
+```javascript
+// Repeat button element
+const repeatBtn = document.querySelector('[data-test="repeat"]');
+
+// Check repeat state via title attribute
+const title = repeatBtn?.title || '';
+let repeatState = 'off';
+if (title === 'Repeat one') {
+    repeatState = 'repeat-one';
+} else if (title === 'Repeat') {
+    repeatState = 'repeat-all';
+}
+
+// Toggle repeat (cycles through: off → repeat-all → repeat-one → off)
+repeatBtn?.click();
+```
+
+### Visual Indicators for Repeat States
+```css
+/* Repeat ON state - white square background */
+#tidal-repeat.active {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-radius: 2px;
+}
+
+/* Repeat ONE state - brighter background with "1" badge */
+#tidal-repeat.repeat-one {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+}
+
+#tidal-repeat.repeat-one::after {
+    content: "1";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    font-size: 8px;
+    font-weight: bold;
+    color: var(--colorFg);
+    background: var(--colorBg);
+    border-radius: 50%;
+    width: 10px;
+    height: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+```
+
+---
+
+## Status Bar Widget Implementation
+
+### Widget Structure
+```javascript
+// Create status bar widget container
+const widget = document.createElement('div');
+widget.id = 'tidal-statusbar-widget';
+widget.className = 'tidal-statusbar-widget';
+
+// Add to Vivaldi status bar
+const statusBar = document.querySelector('.toolbar.toolbar-statusbar');
+if (statusBar) {
+    statusBar.appendChild(widget);
+}
+```
+
+### Button Styling (20x20 squares)
+```css
+.tidal-statusbar-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    position: relative;
+}
+
+/* Active state highlight - neat square */
+.tidal-statusbar-btn.active {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-radius: 2px;
+}
+```
+
+### Feather Icons Integration
+```javascript
+// Use feather icons for buttons
+const buttonHTML = `
+    <button class="tidal-statusbar-btn" title="Play Queue">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="21" x2="3" y1="6" y2="6"></line>
+            <line x1="21" x2="3" y1="10" y2="10"></line>
+            <line x1="21" x2="3" y1="14" y2="14"></line>
+            <line x1="21" x2="3" y1="18" y2="18"></line>
+        </svg>
+    </button>
+`;
+```
+
+### Popup Positioning (avoid tab bar overlap)
+```css
+/* Position popup to avoid covering tab bar */
+.tidal-queue-popup {
+    position: absolute;
+    bottom: 100%;
+    right: 33px; /* Shift left to avoid tab bar */
+    background: var(--colorBg);
+    border: 1px solid var(--colorBorder);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    max-height: 400px;
+    width: 320px; /* Fixed width, not full width */
+    z-index: 1000;
+    display: none;
+    overflow: hidden;
+}
+```
+
+---
+
 ## Complete Button Map from tidal.com
 
 All buttons discoverable via:
