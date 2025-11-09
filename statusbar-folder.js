@@ -178,7 +178,7 @@ document.head.appendChild(style);
 // Find status bar container
 const statusBar = document.querySelector('.toolbar.toolbar-statusbar');
 if (!statusBar) {
-console.warn('Status bar container not found.');
+
 return;
 }
 
@@ -273,7 +273,7 @@ if (toggle.checked) {
     document.documentElement.setAttribute(`data-${folderId}-folded`, '1');
 
 }
-dumpStatusBar(`after ${folderId} ${toggle.checked ? 'EXPAND' : 'COLLAPSE'} (${sourceLabel || 'unknown'})`);
+
 };
 
 toggle.addEventListener('change', (e) => syncAttr('change'));
