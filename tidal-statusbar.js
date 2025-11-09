@@ -33,6 +33,7 @@ console.log('Tidal Status Bar widget starting...');
         .tidal-statusbar-controls {
             display: flex;
             gap: 4px;
+            align-items: center;
         }
 
         .tidal-statusbar-btn {
@@ -44,6 +45,7 @@ console.log('Tidal Status Bar widget starting...');
             font-size: 12px;
             opacity: 0.8;
             transition: opacity 0.2s;
+            position: relative;
         }
 
         .tidal-statusbar-btn:hover {
@@ -53,6 +55,78 @@ console.log('Tidal Status Bar widget starting...');
         .tidal-statusbar-btn:active {
             opacity: 0.6;
         }
+
+        .tidal-statusbar-btn.favorite {
+            color: #ff6b6b;
+        }
+
+        .tidal-statusbar-btn.favorite.active {
+            color: #ff4444;
+        }
+
+        .tidal-statusbar-btn.volume {
+            color: #4ecdc4;
+        }
+
+        .tidal-statusbar-btn.volume {
+            color: var(--colorFg);
+        }
+
+        .tidal-statusbar-btn.volume.active {
+            color: var(--colorFg);
+        }
+
+        .tidal-volume-control {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            position: relative;
+        }
+
+        .tidal-volume-slider {
+            width: 0;
+            opacity: 0;
+            transition: width 0.2s ease, opacity 0.2s ease;
+            height: 3px;
+            background: var(--colorBorder);
+            border-radius: 1.5px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .tidal-volume-control:hover .tidal-volume-slider {
+            width: 50px;
+            opacity: 1;
+        }
+
+        .tidal-volume-slider-fill {
+            height: 100%;
+            background: #4ecdc4;
+            border-radius: 1.5px;
+            transition: none;
+            position: relative;
+        }
+
+        .tidal-volume-handle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: var(--colorFg);
+            border: 2px solid var(--colorBg);
+            border-radius: 50%;
+            top: 50%;
+            right: -4px;
+            transform: translateY(-50%);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+        }
+
+        .tidal-volume-control:hover .tidal-volume-handle {
+            opacity: 1;
+        }
+
+
 
         .tidal-statusbar-info {
             flex: 1;
@@ -140,6 +214,19 @@ console.log('Tidal Status Bar widget starting...');
                     <div class="tidal-statusbar-spinner" style="display: none;"></div>
                 </button>
                 <button class="tidal-statusbar-btn" id="tidal-next" title="Next">⏭</button>
+                <button class="tidal-statusbar-btn favorite" id="tidal-favorite" title="Add to Collection" style="margin-top: 2px;">♡</button>
+                <div class="tidal-volume-control">
+                    <button class="tidal-statusbar-btn volume" id="tidal-mute" title="Mute/Unmute">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="margin-top: 4px;">
+                            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                        </svg>
+                    </button>
+                    <div class="tidal-volume-slider" id="tidal-volume-slider" title="Volume">
+                        <div class="tidal-volume-slider-fill" id="tidal-volume-fill">
+                            <div class="tidal-volume-handle" id="tidal-volume-handle"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="tidal-statusbar-info">
                 <div class="tidal-statusbar-track">Initializing...</div>
@@ -160,6 +247,72 @@ console.log('Tidal Status Bar widget starting...');
         wrapper.querySelector('#tidal-next').addEventListener('click', () => {
             showLoadingSpinner(wrapper);
             sendCommand('next');
+        });
+        wrapper.querySelector('#tidal-favorite').addEventListener('click', () => {
+            showLoadingSpinner(wrapper);
+            sendCommand('toggleFavorite');
+        });
+        wrapper.querySelector('#tidal-mute').addEventListener('click', () => {
+            sendCommand('toggleMute');
+        });
+        
+        // Volume slider interaction with drag support
+        const volumeSlider = wrapper.querySelector('#tidal-volume-slider');
+        const volumeFill = wrapper.querySelector('#tidal-volume-fill');
+        const volumeHandle = wrapper.querySelector('#tidal-volume-handle');
+        let isDragging = false;
+        let dragTimeout = null;
+        
+        const updateVolume = (clientX) => {
+            const rect = volumeSlider.getBoundingClientRect();
+            const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            
+            // Instant visual feedback
+            volumeFill.style.width = `${percent * 100}%`;
+            
+
+            
+            // Clear existing timeout
+            if (dragTimeout) clearTimeout(dragTimeout);
+            
+            // Send command after delay or on release
+            const sendVolumeUpdate = () => {
+                sendCommand('setVolume', percent);
+            };
+            
+            if (isDragging) {
+                // Delay while dragging
+                dragTimeout = setTimeout(sendVolumeUpdate, 50);
+            } else {
+                // Immediate on click
+                sendVolumeUpdate();
+            }
+        };
+        
+        volumeSlider.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            updateVolume(e.clientX);
+            e.preventDefault();
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                updateVolume(e.clientX);
+            }
+        });
+        
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                // Send final update immediately on release
+                if (dragTimeout) {
+                    clearTimeout(dragTimeout);
+                    dragTimeout = null;
+                }
+                const rect = volumeSlider.getBoundingClientRect();
+                const percent = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+                sendCommand('setVolume', percent);
+            }
         });
         
         // Click artwork to switch to Tidal tab
@@ -190,6 +343,16 @@ console.log('Tidal Status Bar widget starting...');
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // Show loading spinner immediately when button clicked
+    function showLoadingSpinner(widget) {
+        const playPauseBtn = widget.querySelector('#tidal-play-pause');
+        const playIcon = playPauseBtn?.querySelector('.tidal-play-icon');
+        const spinner = playPauseBtn?.querySelector('.tidal-statusbar-spinner');
+        
+        if (playIcon) playIcon.style.display = 'none';
+        if (spinner) spinner.style.display = 'block';
     }
 
     // Show loading spinner immediately when button clicked
@@ -267,6 +430,35 @@ console.log('Tidal Status Bar widget starting...');
         } else if (artworkImg) {
             artworkImg.style.display = 'none';
         }
+        
+        // Update favorite button
+        const favoriteBtn = widget.querySelector('#tidal-favorite');
+        if (favoriteBtn) {
+            favoriteBtn.textContent = state.isFavorite ? '♥' : '♡';
+            favoriteBtn.classList.toggle('active', state.isFavorite);
+        }
+        
+        // Update volume controls
+        const muteBtn = widget.querySelector('#tidal-mute');
+        const volumeFill = widget.querySelector('#tidal-volume-fill');
+        const volumeHandle = widget.querySelector('#tidal-volume-handle');
+        
+        if (muteBtn) {
+            // Update SVG icon for mute state
+            const svg = muteBtn.querySelector('svg path');
+            if (state.isMuted) {
+                svg.setAttribute('d', 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z');
+            } else {
+                svg.setAttribute('d', 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z');
+            }
+            muteBtn.classList.toggle('active', state.isMuted);
+        }
+        
+        if (volumeFill && typeof state.volumeLevel === 'number') {
+            volumeFill.style.width = `${state.volumeLevel * 100}%`;
+        }
+        
+
     }
 
     // Find Tidal webview
@@ -283,7 +475,7 @@ console.log('Tidal Status Bar widget starting...');
     }
 
     // Send command to Tidal tab
-    function sendCommand(command) {
+    function sendCommand(command, param = null) {
         const webview = findTidalWebview();
         if (!webview) {
             console.warn('No Tidal tab found - open tidal.com in a tab');
@@ -292,7 +484,7 @@ console.log('Tidal Status Bar widget starting...');
 
         const script = `
             if (window.TidalController) {
-                window.TidalController.${command}();
+                window.TidalController.${command}(${param !== null ? param : ''});
             } else {
                 console.warn('TidalController not found - paste tidal-controller.js into console');
             }
@@ -380,6 +572,9 @@ if (!window.TidalController) {
         currentTimeFormatted: currentTimeEl?.textContent || '0:00',
         durationFormatted: durationEl?.textContent || '0:00',
         artworkUrl: artworkImg?.src || '',
+        isFavorite: this.getFavoriteState(),
+        volumeLevel: this.getVolumeLevel(),
+        isMuted: this.getMuteState(),
       };
     },
     play() { document.querySelector('[data-test="play"]')?.click(); },
@@ -390,7 +585,35 @@ if (!window.TidalController) {
     },
     next() { document.querySelector('[data-test="next"]')?.click(); },
     previous() { document.querySelector('[data-test="previous"]')?.click(); },
-    seek(s) { const v = document.querySelector('video'); if(v) v.currentTime = s; }
+    seek(s) { const v = document.querySelector('video'); if(v) v.currentTime = s; },
+    toggleFavorite() { 
+      const btn = document.querySelector('[data-test="footer-favorite-button"]');
+      if (btn) btn.click(); 
+    },
+    toggleFavorite() { 
+      const btn = document.querySelector('[data-test="footer-favorite-button"]');
+      if (btn) btn.click(); 
+    },
+    setVolume(level) {
+      const video = document.querySelector('video');
+      if (video) video.volume = Math.max(0, Math.min(1, level));
+    },
+    toggleMute() {
+      const video = document.querySelector('video');
+      if (video) video.muted = !video.muted;
+    },
+    getFavoriteState() {
+      const btn = document.querySelector('[data-test="footer-favorite-button"]');
+      return btn ? btn.getAttribute('aria-checked') === 'true' : false;
+    },
+    getVolumeLevel() {
+      const video = document.querySelector('video');
+      return video ? video.volume : 0;
+    },
+    getMuteState() {
+      const video = document.querySelector('video');
+      return video ? video.muted : false;
+    }
   };
   console.log('🎵 Tidal Controller auto-injected');
 }
