@@ -386,6 +386,10 @@ console.log('Tidal Status Bar widget starting...');
                background: rgba(255,255,255,0.1);
             }
 
+            .tidal-queue-item.selected {
+               background: rgba(114, 137, 218, 0.2);
+            }
+
             .tidal-queue-item-artwork {
                width: 32px;
                height: 32px;
@@ -496,6 +500,10 @@ console.log('Tidal Status Bar widget starting...');
 
              .tidal-search-result-item:hover {
                 background: rgba(255,255,255,0.05);
+             }
+
+             .tidal-search-result-item.selected {
+                background: rgba(114, 137, 218, 0.2);
              }
 
              .tidal-search-result-artwork {
@@ -770,6 +778,43 @@ console.log('Tidal Status Bar widget starting...');
             searchClear.classList.remove('visible');
             showQueueView(wrapper);
         });
+
+        // Keyboard navigation in search input
+        searchInput.addEventListener('keydown', (e) => {
+            const queueList = wrapper.querySelector('#tidal-queue-list');
+            const searchResults = wrapper.querySelector('#tidal-search-results');
+            const activeList = searchResults.classList.contains('active') ? searchResults : queueList;
+            const items = activeList.querySelectorAll('.tidal-queue-item, .tidal-search-result-item');
+            const currentIndex = Array.from(items).findIndex(item => item.classList.contains('selected'));
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+                selectTidalItem(items, nextIndex);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prevIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+                selectTidalItem(items, prevIndex);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const selectedItem = items[currentIndex];
+                if (selectedItem) {
+                    selectedItem.click();
+                }
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                closeQueuePopup(wrapper);
+            }
+        });
+
+        // Helper to select a TIDAL item
+        function selectTidalItem(items, index) {
+            items.forEach(item => item.classList.remove('selected'));
+            if (items[index]) {
+                items[index].classList.add('selected');
+                items[index].scrollIntoView({ block: 'nearest' });
+            }
+        }
         
         // Volume slider interaction with drag support (VERTICAL)
         const volumeSlider = wrapper.querySelector('#tidal-volume-slider');
@@ -925,6 +970,12 @@ console.log('Tidal Status Bar widget starting...');
         const popup = widget.querySelector('#tidal-queue-popup');
         popup.classList.add('open');
         loadPlayQueueData(widget);
+        
+        // Focus the search input
+        const searchInput = widget.querySelector('#tidal-search-input');
+        if (searchInput) {
+            setTimeout(() => searchInput.focus(), 100);
+        }
     }
     
     // Close queue popup
@@ -1017,6 +1068,12 @@ console.log('Tidal Status Bar widget starting...');
                 jumpToTrackInQueue(index);
             });
         });
+
+        // Select first item by default
+        const items = list.querySelectorAll('.tidal-queue-item');
+        if (items.length > 0) {
+            items[0].classList.add('selected');
+        }
     }
 
     // Perform search on TIDAL
@@ -1159,6 +1216,12 @@ console.log('Tidal Status Bar widget starting...');
         // Show "no results" if empty
         if ((!artists || artists.length === 0) && (!tracks || tracks.length === 0)) {
             resultsContainer.innerHTML = '<div style="padding: 20px; text-align: center; opacity: 0.7;">No results found</div>';
+        }
+
+        // Select first item by default
+        const items = resultsContainer.querySelectorAll('.tidal-search-result-item');
+        if (items.length > 0) {
+            items[0].classList.add('selected');
         }
     }
     
