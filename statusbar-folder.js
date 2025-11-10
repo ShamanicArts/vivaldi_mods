@@ -12,6 +12,12 @@ icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/folder.svg',
 pattern: /Break Mode|Sync not connected|Mail|Calendar Status/i
 },
 {
+name: 'Discord',
+icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/message-circle.svg',
+// Match Discord statusbar container
+pattern: /discord-statusbar-wrapper/i
+},
+{
 name: 'Tools',
 icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/file.svg',
 pattern: /Capture Page|Page tiling|Page Actions|Reset Zoom|Clock/i
@@ -157,15 +163,28 @@ height: 0 !important;
 overflow: hidden !important;
 }
 
+/* Special handling for discord-statusbar-wrapper */
+html[data-${folderId}-folded="1"] .discord-statusbar-wrapper.${folderId}-item {
+display: none !important;
+visibility: hidden !important;
+opacity: 0 !important;
+pointer-events: none !important;
+position: absolute !important;
+left: -9999px !important;
+width: 0 !important;
+height: 0 !important;
+overflow: hidden !important;
+}
+
 `;
 
-// Music-specific ordering: ensure items before label when expanded
+// Music-specific ordering: ensure items before label when expanded (folder index 3 now)
 if (folder.name === 'Music') {
 cssRules += `
-html:not([data-statusbar-folder-2-folded="1"]) .statusbar-folder-2-item {
+html:not([data-statusbar-folder-3-folded="1"]) .statusbar-folder-3-item {
   order: 0;
 }
-html:not([data-statusbar-folder-2-folded="1"]) .statusbar-folder-2-wrapper {
+html:not([data-statusbar-folder-3-folded="1"]) .statusbar-folder-3-wrapper {
   order: 1;
 }
 `;
@@ -330,6 +349,17 @@ statusBar.insertBefore(folderWrapper, settingsWrapper.nextSibling);
 statusBar.appendChild(toggle);
 statusBar.appendChild(folderWrapper);
 }
+} else if (folder.name === 'Discord') {
+    // Discord folder - position on left after System, stay in place (don't relocate)
+    const systemFolderWrapper = statusBar.querySelector('.statusbar-folder-0-wrapper');
+    if (systemFolderWrapper && systemFolderWrapper.nextSibling) {
+        statusBar.insertBefore(toggle, systemFolderWrapper.nextSibling);
+        statusBar.insertBefore(folderWrapper, systemFolderWrapper.nextSibling);
+    } else {
+        statusBar.appendChild(toggle);
+        statusBar.appendChild(folderWrapper);
+    }
+    // No relocate logic - Discord folder stays in place after System
 } else if (folder.name === 'Music') {
     // Initially append Music label at end (like Tools)
     statusBar.appendChild(toggle);
