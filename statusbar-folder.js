@@ -18,6 +18,11 @@ icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/message-circ
 pattern: /discord-statusbar-wrapper/i
 },
 {
+name: 'Extensions',
+icon: '🧩',
+pattern: /toolbar-extensions|ExtensionIcon|extensionId/i
+},
+{
 name: 'Tools',
 icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/file.svg',
 pattern: /Capture Page|Page tiling|Page Actions|Reset Zoom|Clock/i
@@ -176,15 +181,28 @@ height: 0 !important;
 overflow: hidden !important;
 }
 
+/* Special handling for toolbar-extensions */
+html[data-${folderId}-folded="1"] .toolbar-extensions.${folderId}-item {
+display: none !important;
+visibility: hidden !important;
+opacity: 0 !important;
+pointer-events: none !important;
+position: absolute !important;
+left: -9999px !important;
+width: 0 !important;
+height: 0 !important;
+overflow: hidden !important;
+}
+
 `;
 
-// Music-specific ordering: ensure items before label when expanded (folder index 3 now)
+// Music-specific ordering: ensure items before label when expanded (folder index 4 now, since Extensions is index 2 and Tools is index 3)
 if (folder.name === 'Music') {
 cssRules += `
-html:not([data-statusbar-folder-3-folded="1"]) .statusbar-folder-3-item {
+html:not([data-statusbar-folder-4-folded="1"]) .statusbar-folder-4-item {
   order: 0;
 }
-html:not([data-statusbar-folder-3-folded="1"]) .statusbar-folder-3-wrapper {
+html:not([data-statusbar-folder-4-folded="1"]) .statusbar-folder-4-wrapper {
   order: 1;
 }
 `;
@@ -358,10 +376,44 @@ statusBar.appendChild(folderWrapper);
     } else {
         statusBar.appendChild(toggle);
         statusBar.appendChild(folderWrapper);
-    }
+}
     // No relocate logic - Discord folder stays in place after System
+} else if (folder.name === 'Extensions') {
+    // Extensions - find last extension item and insert label after it
+    const children = Array.from(statusBar.children);
+    let lastItem = null;
+    children.forEach(el => {
+        if (el.classList && el.classList.contains(`${folderId}-item`)) {
+            lastItem = el;
+        }
+    });
+    
+    if (lastItem && lastItem.nextSibling) {
+        statusBar.insertBefore(toggle, lastItem.nextSibling);
+        statusBar.insertBefore(folderWrapper, lastItem.nextSibling);
+    } else {
+        statusBar.appendChild(toggle);
+        statusBar.appendChild(folderWrapper);
+    }
+} else if (folder.name === 'Tools') {
+    // Tools - find last tool item and insert label after it
+    const children = Array.from(statusBar.children);
+    let lastItem = null;
+    children.forEach(el => {
+        if (el.classList && el.classList.contains(`${folderId}-item`)) {
+            lastItem = el;
+        }
+    });
+    
+    if (lastItem && lastItem.nextSibling) {
+        statusBar.insertBefore(toggle, lastItem.nextSibling);
+        statusBar.insertBefore(folderWrapper, lastItem.nextSibling);
+    } else {
+        statusBar.appendChild(toggle);
+        statusBar.appendChild(folderWrapper);
+    }
 } else if (folder.name === 'Music') {
-    // Initially append Music label at end (like Tools)
+    // Initially append Music label at end
     statusBar.appendChild(toggle);
     statusBar.appendChild(folderWrapper);
 
@@ -374,12 +426,9 @@ statusBar.appendChild(folderWrapper);
             }
         });
 
-
-
         if (!lastItem) { return false; }
 
         const after = lastItem.nextSibling;
-
 
         if (after !== folderWrapper && after !== toggle) {
             statusBar.insertBefore(toggle, after);
@@ -402,7 +451,7 @@ statusBar.appendChild(folderWrapper);
         mo.observe(statusBar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
 } else {
-    // Tools and any other non-Music folders - append to end
+    // Any other folders - append to end
     statusBar.appendChild(toggle);
     statusBar.appendChild(folderWrapper);
 }
