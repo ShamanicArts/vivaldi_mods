@@ -17,6 +17,7 @@ console.log('Discord Status Bar widget starting...');
     };
     
     let contentLoadListenerAdded = false;
+    let pausePolling = false; // Pause polling during optimistic updates
 
     // Create styles
     const style = document.createElement('style');
@@ -217,6 +218,61 @@ console.log('Discord Status Bar widget starting...');
             font-weight: 600;
             margin-left: 8px;
         }
+
+        /* Status switcher popup */
+        .discord-status-popup {
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            background: var(--colorBg);
+            border: 1px solid var(--colorBorder);
+            border-radius: 4px;
+            margin-bottom: 5px;
+            min-width: 150px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 10001;
+            display: none;
+        }
+
+        .discord-status-popup.open {
+            display: block;
+        }
+
+        .discord-status-option {
+            padding: 6px 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+        }
+
+        .discord-status-option:hover {
+            background: var(--colorHighlightBg);
+        }
+
+        .discord-status-option .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .discord-status-option .status-dot.online {
+            background: #3BA55D;
+        }
+
+        .discord-status-option .status-dot.idle {
+            background: #FAA81A;
+        }
+
+        .discord-status-option .status-dot.dnd {
+            background: #ED4245;
+        }
+
+        .discord-status-option .status-dot.offline {
+            background: #747F8D;
+        }
     `;
     document.head.appendChild(style);
 
@@ -225,7 +281,21 @@ console.log('Discord Status Bar widget starting...');
     wrapper.className = 'discord-statusbar-wrapper';
     wrapper.id = 'discord-statusbar-main';
     wrapper.innerHTML = `
-        <div class="discord-status-indicator"></div>
+        <div class="discord-status-indicator" style="cursor: pointer;"></div>
+        <div class="discord-status-popup" id="discord-status-popup">
+            <div class="discord-status-option" data-status="online">
+                <span class="status-dot online"></span>Online
+            </div>
+            <div class="discord-status-option" data-status="idle">
+                <span class="status-dot idle"></span>Idle
+            </div>
+            <div class="discord-status-option" data-status="dnd">
+                <span class="status-dot dnd"></span>Do Not Disturb
+            </div>
+            <div class="discord-status-option" data-status="invisible">
+                <span class="status-dot offline"></span>Invisible
+            </div>
+        </div>
         <span class="discord-voice-info">🔊 General</span>
         <button class="discord-statusbar-btn" id="discord-mute-btn" title="Mute">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
@@ -266,6 +336,7 @@ console.log('Discord Status Bar widget starting...');
 
     // Get references
     const statusIndicator = wrapper.querySelector('.discord-status-indicator');
+    const statusPopup = wrapper.querySelector('#discord-status-popup');
     const voiceInfo = wrapper.querySelector('.discord-voice-info');
     const muteBtn = wrapper.querySelector('#discord-mute-btn');
     const deafenBtn = wrapper.querySelector('#discord-deafen-btn');
@@ -331,14 +402,26 @@ console.log('Discord Status Bar widget starting...');
                             isConnected: false
                         };
                         
-                        // Get user status from status indicator SVG rect
-                        const statusRect = document.querySelector('rect[mask*="status-"]');
-                        if (statusRect) {
-                            const mask = statusRect.getAttribute('mask');
-                            if (mask.includes('status-dnd')) state.userStatus = 'dnd';
-                            else if (mask.includes('status-online')) state.userStatus = 'online';
-                            else if (mask.includes('status-idle')) state.userStatus = 'idle';
-                            else if (mask.includes('status-offline')) state.userStatus = 'offline';
+                        // Get user status from the status text in profile section
+                        // Look for text: "Online", "Idle", "Do Not Disturb", "Invisible"
+                        const statusTextElement = document.querySelector('.animatedText_d79086');
+                        if (statusTextElement) {
+                            const statusText = statusTextElement.textContent.trim();
+                            if (statusText === 'Online') state.userStatus = 'online';
+                            else if (statusText === 'Idle') state.userStatus = 'idle';
+                            else if (statusText === 'Do Not Disturb') state.userStatus = 'dnd';
+                            else if (statusText === 'Invisible') state.userStatus = 'invisible';
+                            else state.userStatus = 'offline';
+                        } else {
+                            // Fallback: try the SVG rect method
+                            const statusRect = document.querySelector('rect[mask*="status-"]');
+                            if (statusRect) {
+                                const mask = statusRect.getAttribute('mask');
+                                if (mask.includes('status-dnd')) state.userStatus = 'dnd';
+                                else if (mask.includes('status-online')) state.userStatus = 'online';
+                                else if (mask.includes('status-idle')) state.userStatus = 'idle';
+                                else if (mask.includes('status-offline')) state.userStatus = 'offline';
+                            }
                         }
                         
                         // Find voice channel by looking for channel name in voice panel
@@ -522,6 +605,95 @@ console.log('Discord Status Bar widget starting...');
                             code: 'Escape',
                             bubbles: true
                         }));
+                    },
+                    
+                    openStatusMenu: function() {
+                        // Click avatar button to open profile menu
+                        const avatar = document.querySelector('[aria-label="Set Status"]');
+                        if (!avatar) {
+                            console.log('[Discord Controller] Avatar button not found');
+                            return false;
+                        }
+                        console.log('[Discord Controller] Clicking avatar button');
+                        avatar.click();
+                        
+                        setTimeout(() => {
+                            // Find Your Status menu item - try multiple approaches
+                            let statusMenuRow = null;
+                            
+                            // Find "Your Status:" in menuItemContent elements
+                            const menuItems = document.querySelectorAll('.menuItemContent_ce8328');
+                            
+                            for (const item of menuItems) {
+                                const text = item.textContent.trim();
+                                if (text.includes('Your Status') || text.includes('Status')) {
+                                    // Go up 2 levels: menuItemContent -> menuItemInner -> menuItem (LI)
+                                    statusMenuRow = item.parentElement?.parentElement;
+                                    break;
+                                }
+                            }
+                            
+                            if (!statusMenuRow) {
+                                console.log('[Discord Controller] Status menu item not found, trying alternative selector');
+                                // Try alternative: look for any element containing "Status"
+                                const allText = document.querySelectorAll('[role="menuitem"]');
+                                for (const item of allText) {
+                                    if (item.textContent.includes('Status')) {
+                                        statusMenuRow = item;
+                                        console.log('[Discord Controller] Found via role=menuitem:', item.textContent);
+                                        break;
+                                    }
+                                }
+                            }
+                            
+                            if (!statusMenuRow) {
+                                console.log('[Discord Controller] Status menu item still not found');
+                                return false;
+                            }
+                            
+                            // Trigger mouse events on the menu row to show submenu
+                            // Need both mouseenter and mouseover on both LI and inner button
+                            statusMenuRow.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true, cancelable: true, view: window }));
+                            statusMenuRow.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window }));
+                            
+                            const innerButton = statusMenuRow.querySelector('[role="button"]');
+                            if (innerButton) {
+                                innerButton.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true, cancelable: true, view: window }));
+                                innerButton.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window }));
+                            }
+                        }, 300);
+                    },
+                    
+                    clickStatus: function(statusName) {
+                        // The submenu should already be open, just click it
+                        const submenu = document.querySelector('#set-status-submenu');
+                        if (!submenu) {
+                            console.log('[Discord Controller] Submenu not found when trying to click');
+                            return false;
+                        }
+                        
+                        const statusItem = Array.from(submenu.querySelectorAll('[role="menuitem"]'))
+                            .find(el => el.textContent.includes(statusName));
+                        if (statusItem) {
+                            console.log('[Discord Controller] Clicking status:', statusName);
+                            statusItem.click();
+                            return true;
+                        }
+                        console.log('[Discord Controller] Status item not found:', statusName);
+                        return false;
+                    },
+                    
+                    closeStatusMenu: function() {
+                        // Click the avatar button again to close the menu
+                        const avatar = document.querySelector('[aria-label="Set Status"]');
+                        if (avatar) {
+                            console.log('[Discord Controller] Clicking avatar to close menu');
+                            avatar.click();
+                            return true;
+                        }
+                        
+                        console.log('[Discord Controller] Avatar button not found');
+                        return false;
                     }
                 };
                 
@@ -554,6 +726,11 @@ console.log('Discord Status Bar widget starting...');
 
     // Get state from Discord webview
     function pollDiscordState() {
+        // Skip polling if we're in the middle of an optimistic update
+        if (pausePolling) {
+            return;
+        }
+        
         const webview = findDiscordWebview();
         if (!webview) {
             lastState.isConnected = false;
@@ -585,11 +762,17 @@ console.log('Discord Status Bar widget starting...');
     }
 
     // Send command to Discord
-    function sendCommand(command) {
+    function sendCommand(command, arg) {
         const webview = findDiscordWebview();
         if (!webview) return;
 
-        const script = `
+        const script = arg !== undefined ? `
+            (function() {
+                if (window.__discordController) {
+                    window.__discordController.${command}('${arg}');
+                }
+            })();
+        ` : `
             (function() {
                 if (window.__discordController) {
                     window.__discordController.${command}();
@@ -616,7 +799,10 @@ console.log('Discord Status Bar widget starting...');
             statusIndicator.style.background = '#FAA81A';
         } else if (state.userStatus === 'dnd') {
             statusIndicator.style.background = '#ED4245';
+        } else if (state.userStatus === 'invisible') {
+            statusIndicator.style.background = '#747F8D';
         } else {
+            // offline or unknown
             statusIndicator.style.background = '#747F8D';
         }
         
@@ -674,6 +860,98 @@ console.log('Discord Status Bar widget starting...');
     }
 
     // Event handlers
+    // Status indicator click - open Discord menu AND show our popup
+    statusIndicator.addEventListener('click', function(e) {
+        e.stopPropagation();
+        
+        if (statusPopup.classList.contains('open')) {
+            // Already open, don't toggle - let click-outside handler close it
+            return;
+        } else {
+            // Open Discord's status menu first
+            openStatusPopup();
+        }
+    });
+
+    // Helper to open status popup
+    function openStatusPopup() {
+        console.log('[Discord] Opening status popup');
+        const webview = findDiscordWebview();
+        if (!webview) {
+            console.warn('[Discord] No Discord webview found');
+            return;
+        }
+
+        // Show our popup immediately
+        statusPopup.classList.add('open');
+
+        // Open Discord's status menu (avatar button + mouseenter on "Your Status:")
+        webview.executeScript({
+            code: 'window.__discordController && window.__discordController.openStatusMenu()'
+        });
+    }
+
+    // Helper to close status popup
+    function closeStatusPopup() {
+        statusPopup.classList.remove('open');
+        
+        // Close Discord's menu too
+        const webview = findDiscordWebview();
+        if (webview) {
+            webview.executeScript({
+                code: 'window.__discordController && window.__discordController.closeStatusMenu()'
+            });
+        }
+    }
+
+    // Status option click handlers
+    const statusOptions = wrapper.querySelectorAll('.discord-status-option');
+    statusOptions.forEach(option => {
+        option.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const status = option.dataset.status;
+            const statusNames = {
+                'online': 'Online',
+                'idle': 'Idle',
+                'dnd': 'Do Not Disturb',
+                'invisible': 'Invisible'
+            };
+            
+            console.log('[Discord] Clicking status:', statusNames[status]);
+            
+            // Pause polling and do optimistic update
+            pausePolling = true;
+            lastState.userStatus = status;
+            updateWidget();
+            
+            // Wait a moment to ensure Discord's submenu is fully ready
+            // (openStatusMenu takes 300ms total for menu to appear)
+            setTimeout(() => {
+                // Click the status in Discord's already-open submenu
+                sendCommand('clickStatus', statusNames[status]);
+                
+                // Wait for the click to complete, THEN close everything and resume polling
+                setTimeout(() => {
+                    closeStatusPopup(); // This will close both our popup AND Discord's menu
+                    
+                    // Resume polling after a bit more delay to let Discord update
+                    setTimeout(() => {
+                        pausePolling = false;
+                    }, 1000);
+                }, 300);
+            }, 500);
+        });
+    });
+
+    // Click outside to close status popup
+    document.addEventListener('click', function(e) {
+        if (statusPopup.classList.contains('open') &&
+            !statusPopup.contains(e.target) &&
+            !statusIndicator.contains(e.target)) {
+            closeStatusPopup();
+        }
+    });
+
     muteBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         sendCommand('toggleMute');
@@ -982,16 +1260,13 @@ console.log('Discord Status Bar widget starting...');
         const webview = findDiscordWebview();
         if (!webview) return;
 
-        // Open Discord's switcher again and select the item
+        // Discord's quick switcher is already open with our search results
+        // Just click the item directly without re-opening
         webview.executeScript({
             code: `
                 (function() {
                     if (!window.__discordController) return false;
-                    window.__discordController.openQuickSwitcher();
-                    setTimeout(() => {
-                        window.__discordController.selectQuickSwitcherItem(${index});
-                    }, 100);
-                    return true;
+                    return window.__discordController.selectQuickSwitcherItem(${index});
                 })();
             `
         });
@@ -1002,7 +1277,10 @@ console.log('Discord Status Bar widget starting...');
             chrome.tabs.update(tabId, {active: true});
         }
 
-        closeSwitcherPopup();
+        // Close both our popup and Discord's quick switcher after a brief delay
+        setTimeout(() => {
+            closeSwitcherPopup();
+        }, 100);
     }
 
     // Insert widget into status bar
