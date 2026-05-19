@@ -7,33 +7,30 @@ setTimeout(function() {
 // ================================================
 const FOLDERS = [
 {
-name: 'System',
-icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/folder.svg',
-pattern: /Break Mode|Sync not connected|Mail|Calendar Status/i
+name: "System",
+icon: "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/folder.svg",
+pattern: new RegExp("Break Mode|Sync not connected|Mail|Calendar Status", "i")
 },
 {
-name: 'Discord',
-icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/message-circle.svg',
-// Match Discord statusbar container
-pattern: /discord-statusbar-wrapper/i
+name: "Discord",
+icon: "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/message-circle.svg",
+pattern: new RegExp("discord-statusbar-wrapper", "i")
 },
 {
-name: 'Extensions',
-icon: '🧩',
-pattern: /toolbar-extensions|ExtensionIcon|extensionId/i
+name: "Extensions",
+icon: "\ud83e\udde9",
+pattern: new RegExp("toolbar-extensions|ExtensionIcon|extensionId", "i")
 },
 {
-name: 'Tools',
-icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/file.svg',
-pattern: /Capture Page|Page tiling|Page Actions|Reset Zoom|Clock/i
+name: "Tools",
+icon: "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/file.svg",
+pattern: new RegExp("Capture Page|Page tiling|Page Actions|Reset Zoom|Clock", "i")
 },
 {
-name: 'Music',
-icon: 'https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/music.svg',
-// Match Tidal player container specifically
-pattern: /tidal-statusbar-wrapper/i
+name: "Music",
+icon: "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/music.svg",
+pattern: new RegExp("tidal-statusbar-wrapper", "i")
 }
-// Add more folders here as needed!
 ];
 
 // ================================================

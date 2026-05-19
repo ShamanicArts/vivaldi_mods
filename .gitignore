@@ -34,6 +34,8 @@ pids/
 *.pid.lock
 tmp/
 temp/
+dashboard/runtime/
+AUDIT.md
 
 # Environment / secrets
 .env
@@ -46,6 +48,9 @@ secrets.json
 .idea/
 *.sublime-workspace
 *.sublime-project
+.venv/
+__pycache__/
+*.pyc
 
 # Coverage / test output
 coverage/

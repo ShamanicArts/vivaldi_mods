@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="page-header panel">
+      <div>
+        <p class="eyebrow">LOCAL DASHBOARD</p>
+        <h1>{{ title }}</h1>
+        <p class="subtle">Manage config, asset order, generated files, install workflow, and runtime errors for your Vivaldi mods.</p>
+      </div>
+      <div class="header-actions">
+        <button id="refresh-all" class="button button-secondary">Refresh</button>
+        <button id="save-config" class="button button-primary">Save + Regenerate</button>
+        <button id="install-default" class="button button-accent">Install to Vivaldi</button>
+      </div>
+    </header>
+
+    <section id="banner" class="banner hidden"></section>
+
+    <section class="status-grid">
+      <article class="panel status-panel">
+        <h2>Environment</h2>
+        <dl id="status-environment" class="kv-list"></dl>
+      </article>
+      <article class="panel status-panel">
+        <h2>Generated Files</h2>
+        <dl id="status-generated" class="kv-list"></dl>
+      </article>
+      <article class="panel status-panel">
+        <h2>Install Path</h2>
+        <dl id="status-install" class="kv-list"></dl>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel span-12">
+        <div class="panel-header">
+          <div>
+            <h2>Asset Load Order</h2>
+            <p class="subtle">This is the order used to generate <code>window.html</code>. Managed runtime/config assets stay pinned.</p>
+          </div>
+          <button id="add-asset" class="button button-secondary">Add Asset</button>
+        </div>
+        <div id="assets-list" class="stack-list"></div>
+      </article>
+
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2>Sidebar Folders</h2>
+            <p class="subtle">Order controls match precedence for tagging panel buttons.</p>
+          </div>
+          <button id="add-sidebar-folder" class="button button-secondary">Add Folder</button>
+        </div>
+        <div class="inline-settings" id="sidebar-settings"></div>
+        <div id="sidebar-folders" class="stack-list"></div>
+      </article>
+
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2>Status Bar Folders</h2>
+            <p class="subtle">Placement controls where labels land after matching status bar items.</p>
+          </div>
+          <button id="add-statusbar-folder" class="button button-secondary">Add Folder</button>
+        </div>
+        <div class="inline-settings" id="statusbar-settings"></div>
+        <div id="statusbar-folders" class="stack-list"></div>
+      </article>
+
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2>Widget Settings</h2>
+            <p class="subtle">Basic timing and behavior for the Discord and TIDAL widgets.</p>
+          </div>
+        </div>
+        <div id="widget-settings" class="form-grid"></div>
+      </article>
+
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2>Advanced JSON</h2>
+            <p class="subtle">If you need to brute-force something weird, edit the full config here.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="sync-json" class="button button-secondary">Sync From Form</button>
+            <button id="apply-json" class="button button-secondary">Apply JSON To Form</button>
+          </div>
+        </div>
+        <textarea id="json-editor" class="json-editor" spellcheck="false"></textarea>
+      </article>
+
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2>Audit</h2>
+            <p class="subtle">Quick read on brittleness and remaining hardcoded DOM usage.</p>
+          </div>
+          <button id="refresh-audit" class="button button-secondary">Refresh Audit</button>
+        </div>
+        <div id="audit-summary" class="audit-grid"></div>
+      </article>
+
+      <article class="panel span-6">
+        <div class="panel-header">
+          <div>
+            <h2>Logs</h2>
+            <p class="subtle">Dashboard log and runtime errors posted back by the mods.</p>
+          </div>
+          <button id="refresh-logs" class="button button-secondary">Refresh Logs</button>
+        </div>
+        <div class="logs-grid">
+          <div>
+            <h3>Dashboard</h3>
+            <pre id="dashboard-log" class="log-view"></pre>
+          </div>
+          <div>
+            <h3>Runtime Errors</h3>
+            <pre id="runtime-errors-log" class="log-view"></pre>
+          </div>
+        </div>
+      </article>
+    </section>
+  </div>
+</body>
+</html>

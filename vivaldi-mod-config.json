@@ -1,0 +1,170 @@
+{
+  "assets": [
+    {
+      "id": "fluid-tabbar",
+      "label": "Fluid Tabbar",
+      "file": "tabbar.css",
+      "type": "stylesheet",
+      "enabled": true,
+      "managed": false,
+      "description": "Collapsible tab bar CSS mod."
+    },
+    {
+      "id": "sidebar-folder",
+      "label": "Sidebar Folders",
+      "file": "sidebar-folder.js",
+      "type": "script",
+      "enabled": true,
+      "managed": false,
+      "description": "Groups sidebar panels into configurable folders."
+    },
+    {
+      "id": "statusbar-folder",
+      "label": "Status Bar Folders",
+      "file": "statusbar-folder.js",
+      "type": "script",
+      "enabled": true,
+      "managed": false,
+      "description": "Groups status bar items into configurable folders."
+    },
+    {
+      "id": "tidal-statusbar",
+      "label": "TIDAL Status Bar",
+      "file": "tidal-statusbar.js",
+      "type": "script",
+      "enabled": true,
+      "managed": false,
+      "description": "Playback widget for the TIDAL web player."
+    },
+    {
+      "id": "discord-statusbar",
+      "label": "Discord Status Bar",
+      "file": "discord-statusbar.js",
+      "type": "script",
+      "enabled": true,
+      "managed": false,
+      "description": "Voice status and quick switcher widget for Discord."
+    }
+  ],
+  "mods": {
+    "statusbar_folder": {
+      "enabled": true,
+      "start_delay_ms": 1000,
+      "folders": [
+        {
+          "id": "system",
+          "name": "System",
+          "icon": "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/folder.svg",
+          "pattern": "Break Mode|Sync not connected|Mail|Calendar Status",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": true,
+          "placement": "after-settings"
+        },
+        {
+          "id": "discord",
+          "name": "Discord",
+          "icon": "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/message-circle.svg",
+          "pattern": "discord-statusbar-wrapper",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": true,
+          "placement": "after-folder:system"
+        },
+        {
+          "id": "extensions",
+          "name": "Extensions",
+          "icon": "\ud83e\udde9",
+          "pattern": "toolbar-extensions|ExtensionIcon|extensionId",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": true,
+          "placement": "after-last-matched"
+        },
+        {
+          "id": "tools",
+          "name": "Tools",
+          "icon": "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/file.svg",
+          "pattern": "Capture Page|Page tiling|Page Actions|Reset Zoom|Clock",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": true,
+          "placement": "after-last-matched"
+        },
+        {
+          "id": "music",
+          "name": "Music",
+          "icon": "https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/icons/music.svg",
+          "pattern": "tidal-statusbar-wrapper",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": true,
+          "placement": "after-last-matched"
+        }
+      ]
+    },
+    "tidal_statusbar": {
+      "enabled": true,
+      "max_title_length": 40,
+      "min_spinner_duration_ms": 800,
+      "update_interval_ms": 1000,
+      "start_delay_ms": 2000
+    },
+    "sidebar_folder": {
+      "enabled": true,
+      "start_delay_ms": 1000,
+      "folders": [
+        {
+          "id": "ai-tools",
+          "name": "AI Tools",
+          "icon": "\u2728",
+          "pattern": "AI Studio|gemini|ChatGPT|Claude|kimi|z.ai|deepseek|T3 Chat|aistudio|chatgpt|claude|t3\\.chat",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": false,
+          "placement": null
+        },
+        {
+          "id": "social",
+          "name": "Social",
+          "icon": "\ud83d\udcac",
+          "pattern": "twitter|x\\.com|bluesky|bsky|farcaster|warpcast|mastodon",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": false,
+          "placement": null
+        },
+        {
+          "id": "dev-tools",
+          "name": "Dev Tools",
+          "icon": "\ud83c\udf10",
+          "pattern": "replit|localhost|pushbullet|github|gitlab|codepen",
+          "flags": "i",
+          "enabled": false,
+          "default_folded": false,
+          "placement": null
+        },
+        {
+          "id": "vivaldi",
+          "name": "Vivaldi",
+          "icon": "https://vivaldi.com/wp-content/themes/vivaldicom-theme/img/press/icons/vivaldi_icon.png",
+          "pattern": "Downloads|History|Notes|Translate|Feeds|Windows and Tabs|Reading List|Sessions|Bookmarks|Vivaldi",
+          "flags": "i",
+          "enabled": true,
+          "default_folded": false,
+          "placement": null
+        }
+      ]
+    },
+    "discord_statusbar": {
+      "enabled": true,
+      "update_interval_ms": 2000,
+      "start_delay_ms": 2000
+    }
+  },
+  "version": 1,
+  "runtime": {
+    "enabled": true,
+    "error_endpoint": "http://127.0.0.1:4778/api/runtime-errors"
+  }
+}

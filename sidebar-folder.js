@@ -7,33 +7,20 @@ console.log('AI Folder script starting...');
 // ================================================
 const FOLDERS = [
 {
-name: 'AI Tools',
-icon: '✨', // This is an emoji, it will be handled as text
-pattern: /AI Studio|gemini|ChatGPT|Claude|kimi|z.ai|deepseek|T3 Chat|aistudio|chatgpt|claude|t3\.chat/i
+name: "AI Tools",
+icon: "\u2728",
+pattern: new RegExp("AI Studio|gemini|ChatGPT|Claude|kimi|z.ai|deepseek|T3 Chat|aistudio|chatgpt|claude|t3\\.chat", "i")
 },
 {
-name: 'Social',
-icon: '💬',
-pattern: /twitter|x\.com|bluesky|bsky|farcaster|warpcast|mastodon/i
+name: "Social",
+icon: "\ud83d\udcac",
+pattern: new RegExp("twitter|x\\.com|bluesky|bsky|farcaster|warpcast|mastodon", "i")
 },
 {
-name: 'Dev Tools',
-icon: '🌐',
-pattern: /replit|localhost|pushbullet|github|gitlab|codepen/i
-},
-// ===== FOLDER FOR VIVALDI DEFAULTS =====
-{
-name: 'Vivaldi',
-// Use the full URL for the icon. The script will now inject it as an IMG tag.
-icon: 'https://vivaldi.com/wp-content/themes/vivaldicom-theme/img/press/icons/vivaldi_icon.png',
-pattern: /Downloads|History|Notes|Translate|Feeds|Windows and Tabs|Reading List|Sessions|Bookmarks/i
+name: "Vivaldi",
+icon: "https://vivaldi.com/wp-content/themes/vivaldicom-theme/img/press/icons/vivaldi_icon.png",
+pattern: new RegExp("Downloads|History|Notes|Translate|Feeds|Windows and Tabs|Reading List|Sessions|Bookmarks|Vivaldi", "i")
 }
-// Add more folders here as needed!
-// {
-// name: 'My Folder',
-// icon: '📁',
-// pattern: /pattern1|pattern2|pattern3/i
-// }
 ];
 
 // ================================================

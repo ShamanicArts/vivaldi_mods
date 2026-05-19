@@ -1826,4 +1826,3 @@ if (!window.TidalController) {
 })();
 
 }, 2000);
-

@@ -1,0 +1,18 @@
+[Unit]
+Description=Vivaldi Mods Dashboard
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=/mnt/data/Dev/vivaldi_mods
+Environment=PYTHONUNBUFFERED=1
+Environment=XDG_RUNTIME_DIR=%t
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
+EnvironmentFile=-%h/.config/vivaldi-mods-dashboard.env
+ExecStart=/mnt/data/Dev/vivaldi_mods/.venv/bin/python -m uvicorn dashboard.main:app --host 127.0.0.1 --port 4778
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

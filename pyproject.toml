@@ -1,0 +1,22 @@
+[project]
+name = "vivaldi-mods-dashboard"
+version = "0.1.0"
+description = "Local FastAPI dashboard for managing Vivaldi mods"
+readme = "dashboard/README.md"
+requires-python = ">=3.14"
+dependencies = [
+  "fastapi>=0.115.0",
+  "jinja2>=3.1.4",
+  "pydantic>=2.8.0",
+  "uvicorn>=0.30.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+package = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["dashboard"]
