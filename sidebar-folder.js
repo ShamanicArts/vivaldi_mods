@@ -111,7 +111,17 @@ console.warn('Sidebar toolbar container not found. Trying fallback selectors...'
 }
 const container = toolbar || document.querySelector('#panels') || document.querySelector('#panels-container') || document.querySelector('.button-toolbar')?.parentElement;
 if (!container) {
-return console.warn('Could not find a suitable toolbar container to insert the folders.');
+  // Vivaldi builds the sidebar asynchronously in each browser window.  A one-shot
+  // initialization leaves folders missing permanently in a slower window.
+  console.warn('Sidebar toolbar is not ready; retrying folder initialization.');
+  setTimeout(() => {
+    const retry = document.createElement('script');
+    retry.src = `sidebar-folder.js?retry=${Date.now()}`;
+    retry.dataset.vivSidebarFolderRetry = '1';
+    document.head.appendChild(retry);
+    retry.remove();
+  }, 250);
+  return;
 }
 
 // Function to check if button matches a pattern
